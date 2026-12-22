@@ -186,7 +186,39 @@ pub fn detect_hardware_encoder() -> HardwareEncoder {
     }
 
     let stdout = String::from_utf8_lossy(&out.stdout);
-    select_best_encoder_from_list(&stdout, cfg!(target_os = "macos"))
+    let candidate = select_best_encoder_from_list(&stdout, cfg!(target_os = "macos"));
+    if candidate == HardwareEncoder::Libx264 {
+        return candidate;
+    }
+    // Verify the GPU encoder actually initializes on this host (e.g., Ubuntu FFmpeg lists
+    // `h264_nvenc` even without an NVIDIA GPU / libcuda.so.1!). Fall back cleanly to libx264.
+    let probe_ok = Command::new(resolve_media_bin("ffmpeg"))
+        .args([
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=64x64:d=0.04",
+            "-frames:v",
+            "1",
+            "-c:v",
+            candidate.ffmpeg_codec(),
+            "-f",
+            "null",
+            "-",
+        ])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    if probe_ok {
+        candidate
+    } else {
+        HardwareEncoder::Libx264
+    }
 }
 
 /// Detects whether the local FFmpeg build includes `libass` (`ass=` filter) for Windows/Linux

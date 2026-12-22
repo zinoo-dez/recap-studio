@@ -1,6 +1,9 @@
+#[cfg(target_os = "macos")]
 use std::process::Command;
 
+#[cfg(target_os = "macos")]
 const KEYCHAIN_SERVICE: &str = "studio.recap.desktop";
+#[cfg(target_os = "macos")]
 const KEYCHAIN_ACCOUNT: &str = "gemini_api_key";
 
 /// Stores the Gemini API key securely in the OS native credential store

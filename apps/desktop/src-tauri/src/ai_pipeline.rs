@@ -1,6 +1,9 @@
+#[cfg(target_os = "macos")]
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
+#[cfg(target_os = "macos")]
+use std::process::Stdio;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
@@ -909,6 +912,7 @@ fn build_single_narration_track(
     Ok(Some(merged_path))
 }
 
+#[cfg(target_os = "macos")]
 #[derive(Serialize)]
 struct SubtitleCardSpec {
     out_path: String,
