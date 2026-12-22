@@ -1,0 +1,25 @@
+# Build outputs & caches
+target/
+**/node_modules/
+**/dist/
+apps/ios/.build/
+apps/android/.gradle/
+apps/android/app/build/
+
+# Bundled large binaries & local media
+apps/desktop/src-tauri/binaries/
+*.mp4
+*.mkv
+*.mov
+*.aac
+*.mp3
+*.wav
+
+# Secrets & OS noise
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+Thumbs.db

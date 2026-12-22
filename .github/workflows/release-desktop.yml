@@ -1,0 +1,69 @@
+name: Release Desktop (macOS & Windows)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+
+      - name: Prepare sidecar binaries (macOS)
+        if: runner.os == 'macOS'
+        run: chmod +x scripts/prepare-sidecars.sh && ./scripts/prepare-sidecars.sh ${{ matrix.target }}
+
+      - name: Install Desktop dependencies & run Vitest
+        working-directory: apps/desktop
+        run: npm ci && npm test && npm run build
+
+      - name: Run Rust workspace verification
+        run: cargo test --workspace -j 2 -- --test-threads=2 && cargo clippy --workspace --all-targets -j 2 -- -D warnings
+
+      - name: Build Tauri v2 production bundle
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: apps/desktop
+          tagName: v__VERSION__
+          releaseName: "RecapStudio v__VERSION__"
+          releaseBody: "Production desktop release with bundled FFmpeg sidecars, OS Keychain security, and Burmese AI Movie Recap engine."
+          releaseDraft: true
+          prerelease: false

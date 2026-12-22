@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+:root {
+  --l0-canvas: #f3f5f8;
+  --l1-panel: #ffffff;
+  --l2-surface: #f1f4f9;
+  --l3-active: #e6ebf2;
+  --hairline: rgba(15, 23, 42, 0.08);
+  --control-border: rgba(15, 23, 42, 0.16);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent: #e11d48;
+  --accent-hover: #be123c;
+  --accent-soft: rgba(225, 29, 72, 0.12);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(15, 23, 42, 0.1);
+  --track-v1: rgba(225, 29, 72, 0.12);
+  --track-v1-border: rgba(225, 29, 72, 0.36);
+  --track-a1: rgba(16, 185, 129, 0.12);
+  --track-a1-border: rgba(16, 185, 129, 0.36);
+  --track-t1: rgba(245, 158, 11, 0.12);
+  --track-t1-border: rgba(245, 158, 11, 0.36);
+}
+
+.dark {
+  --l0-canvas: #090b0f;
+  --l1-panel: #101319;
+  --l2-surface: #171c25;
+  --l3-active: #202734;
+  --hairline: rgba(255, 255, 255, 0.065);
+  --control-border: rgba(255, 255, 255, 0.13);
+  --text-primary: #f4f6fa;
+  --text-secondary: #9aa4b5;
+  --text-muted: #6b7688;
+  --accent: #e11d48;
+  --accent-hover: #f43f5e;
+  --accent-soft: rgba(225, 29, 72, 0.16);
+  --glass-bg: rgba(18, 22, 30, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --track-v1: rgba(225, 29, 72, 0.18);
+  --track-v1-border: rgba(244, 63, 94, 0.45);
+  --track-a1: rgba(16, 185, 129, 0.16);
+  --track-a1-border: rgba(52, 211, 153, 0.4);
+  --track-t1: rgba(245, 158, 11, 0.16);
+  --track-t1-border: rgba(251, 191, 36, 0.4);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--l0-canvas);
+  color: var(--text-primary);
+  font-family: "Inter", "Noto Sans Myanmar", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-mono-tc {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.myanmar-prose {
+  line-height: 1.7;
+}
+
+/* Isolated Dark Cinema Stage (stays dark even in Light Mode) */
+.cinema-stage {
+  color-scheme: only dark;
+  background: radial-gradient(circle at 50% 42%, #141923 0%, #07090d 72%, #050608 100%);
+  color: #f4f6fa;
+}
+
+/* macOS Tahoe Liquid Glass HUD */
+.liquid-glass {
+  background-color: rgba(14, 17, 24, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+/* Precision Range Slider (Separate vendor selectors for WebKit & Firefox) */
+.studio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--l3-active);
+  outline: none;
+  cursor: pointer;
+}
+
+.studio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent);
+  border: 2px solid var(--l1-panel);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: background-color 120ms ease;
+}
+
+.studio-range::-webkit-slider-thumb:hover {
+  background: var(--accent-hover);
+}
+
+.studio-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent);
+  border: 2px solid var(--l1-panel);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.studio-range:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Custom Hairline Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--control-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

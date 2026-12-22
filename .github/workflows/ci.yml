@@ -1,0 +1,90 @@
+name: RecapStudio CI
+
+on:
+  push:
+    branches: [main, develop, development]
+  pull_request:
+    branches: [main, develop, development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-core-and-desktop:
+    name: Rust Core & Desktop Engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux Tauri v2 & FFmpeg system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf pkg-config libssl-dev ffmpeg
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Run Rust workspace tests (including AI Golden Evals & OKF v2)
+        run: cargo test --workspace -j 2 -- --test-threads=2
+      - name: Run strict Clippy gate
+        run: cargo clippy --workspace --all-targets -j 2 -- -D warnings
+
+  go-backend:
+    name: Go Backend (Vet, Build & Race Tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/go.mod
+          cache-dependency-path: services/go.sum
+      - name: Vet & build
+        run: go vet ./... && go build ./...
+      - name: Run race-detector unit & security tests
+        run: go test -v -count=1 -race -p 2 ./...
+
+  desktop-ui:
+    name: Desktop UI (Vitest, Strict TS & Anti-AI-Slop Gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci
+      - name: Run Vitest + RTL unit & accessibility tests
+        run: npm test
+      - name: Run strict TypeScript & Vite production build
+        run: npm run build
+      - name: Anti-AI-Slop UI Gate
+        working-directory: .
+        run: |
+          if grep -rnE "Sparkles|bg-clip-text|text-transparent|animate-ping|animate-pulse|hover:-translate-y|hover:scale|from-purple|via-violet|blur-2xl|blur-3xl|border-t-4|border-l-4|tracking-widest|shadow-\[0_0_|rounded-full" apps/desktop/src; then
+            echo "ERROR: Banned AI-slop UI pattern detected!"
+            exit 1
+          fi
+
+  ios-swift-core:
+    name: iOS Swift 6 Core & AVFoundation Tests
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Swift 6 unit tests
+        working-directory: apps/ios
+        run: swift test

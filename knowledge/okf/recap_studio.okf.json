@@ -1,0 +1,170 @@
+{
+  "okf_version": "2.0",
+  "domain": "recap_studio",
+  "description": "Bilingual (EN/MY) Open Knowledge Format v2 domain intelligence for RecapStudio.",
+  "language": ["en", "my"],
+  "last_updated": "2026-12-23",
+  "knowledge_areas": {
+    "copyright": {
+      "title": "Copyright-Safe Engine",
+      "title_my": "မူပိုင်ခွင့် ကာကွယ်ရေးစနစ်",
+      "policies": [
+        {
+          "id": "copyright-001",
+          "topic": "Copyright-Safe Engine Rules",
+          "topic_my": "Copyright strike မထိအောင် ဘယ်လိုလုပ်ထားလဲ",
+          "content": "RecapStudio automatically applies 9:16 blurred-background framing, alternating horizontal flips, original audio ducking (-24dB or muted), and original Burmese narration + subtitles to reduce automated Content ID matches.",
+          "content_my": "RecapStudio က Copyright strike မထိအောင် အပိုင်းတိုင်းမှာ 9:16 Blurred-Background Framing၊ အလှည့်ကျ H-Flip၊ မူရင်းအသံ ducking (-24dB သို့မဟုတ် mute) နဲ့ မြန်မာစကားပြော + စာတန်းထိုးတွေကို အလိုအလျောက် ထည့်ပေးပါတယ်။",
+          "tags": ["copyright", "strike", "content id", "flip", "hflip", "မူပိုင်ခွင့်", "ကော်ပီရိုက်", "ပိတ်ခံရ"],
+          "question_variants": [
+            "How does copyright-safe mode work?",
+            "Copyright strike မထိအောင် ဘယ်လိုလုပ်ထားလဲ"
+          ],
+          "allowed_roles": ["*"],
+          "requires_live_data": false
+        }
+      ],
+      "procedures": [],
+      "sops": [],
+      "tips": []
+    },
+    "export": {
+      "title": "Video Export & Quality",
+      "title_my": "ဗီဒီယို အရည်အသွေးနှင့် ထုတ်လုပ်ခြင်း",
+      "policies": [
+        {
+          "id": "export-001",
+          "topic": "720p vs 1080p Export Quality",
+          "topic_my": "720p နဲ့ 1080p ဘာကွာလဲ",
+          "content": "720p (default, 4.5 Mbps Lanczos) is fast, sharp, and ideal for TikTok/Reels. Choose 1080p (8.0 Mbps) for maximum crispness on YouTube 16:9 uploads.",
+          "content_my": "720p (Default, 4.5 Mbps Lanczos) က TikTok/Reels အတွက် အမြန်ဆုံးနဲ့ ကြည်လင်ပြီး ဖိုင်ဆိုဒ်သက်သာပါတယ်။ YouTube 16:9 အတွက် အမြင့်ဆုံးကြည်လင်မှုလိုချင်ရင် 1080p (8.0 Mbps) ကို ရွေးနိုင်ပါတယ်။",
+          "tags": ["720p", "1080p", "quality", "blur", "bitrate", "resolution", "ဝါး", "ကြည်", "ဘာကွာလဲ"],
+          "question_variants": [
+            "What is the difference between 720p and 1080p?",
+            "720p နဲ့ 1080p ဘာကွာလဲ"
+          ],
+          "allowed_roles": ["*"],
+          "requires_live_data": false
+        },
+        {
+          "id": "export-002",
+          "topic": "Full Part vs Viral Highlights Recap Mode",
+          "topic_my": "Full Part နဲ့ Viral Highlights ဘာကွာလဲ",
+          "content": "Full Part preserves the exact full duration of each split window with continuous Burmese narration. Viral Highlights extracts only the highest-impact story clips synced tightly to spoken Burmese narration for fast-paced TikTok/Reels recaps.",
+          "content_my": "Full Part က တစ်ပိုင်းစာ ကြာချိန်အပြည့် (ဥပမာ ၁၅ မိနစ်) ကို မြန်မာစကားပြော + စာတန်းထိုး အပြည့်ထည့်ပေးပါတယ်။ Viral Highlights ကတော့ အရေးကြီးဆုံး ဇာတ်ဝင်ခန်းတွေကိုပဲ ဖြတ်ဆက်ပြီး ၂-၃ မိနစ်စာ တိုတိုတုတ်တုတ် ထုတ်ပေးပါတယ်။",
+          "tags": ["highlights", "viral", "condensed", "full part", "recap mode", "style", "အတိုချုံး"],
+          "question_variants": [
+            "What is the difference between Full Part and Viral Highlights?",
+            "Full Part နဲ့ Viral Highlights ဘာကွာလဲ"
+          ],
+          "allowed_roles": ["*"],
+          "requires_live_data": false
+        },
+        {
+          "id": "export-003",
+          "topic": "Auto-Split Rule & Checkpoint Resume",
+          "topic_my": "Auto-Split နဲ့ Checkpoint Resume အလုပ်လုပ်ပုံ",
+          "content": "Auto-Split automatically recommends part counts from movie duration (<3m: 1 part, 3-15m: 2-5 parts, 15-45m: 5-15 parts, >45m: 5-12 parts). Every completed part saves an atomic checkpoint so interrupted multi-part exports resume from the exact next part with story memory intact.",
+          "content_my": "Auto-Split က ဇာတ်ကားကြာချိန်အလိုက် အပိုင်းအရေအတွက်ကို အလိုအလျောက် တွက်ပေးပါတယ်။ Part တစ်ပိုင်းပြီးတိုင်း Checkpoint သိမ်းထားလို့ အင်တာနက်ပြတ်ရင်တောင် Resume နှိပ်ပြီး ကျန်တဲ့အပိုင်းကနေ ပြန်ဆက်နိုင်ပါတယ်။",
+          "tags": ["auto-split", "checkpoint", "resume", "interrupt", "crash", "ပြန်ဆက်", "ရပ်သွား"],
+          "question_variants": [
+            "How does checkpoint resume work?",
+            "အင်တာနက်ပြတ်သွားရင် ဘယ်လိုပြန်ဆက်မလဲ"
+          ],
+          "allowed_roles": ["*"],
+          "requires_live_data": false
+        }
+      ],
+      "procedures": [],
+      "sops": [],
+      "tips": []
+    },
+    "setup": {
+      "title": "API Key, Voice & Quick Start",
+      "title_my": "API Key နှင့် အသုံးပြုပုံလမ်းညွှန်",
+      "policies": [
+        {
+          "id": "setup-001",
+          "topic": "Gemini API Key, OS Keychain & Free Burmese TTS",
+          "topic_my": "Gemini API Key နဲ့ မြန်မာအသံ TTS",
+          "content": "Enter a single Gemini API Key from Google AI Studio. RecapStudio stores it encrypted in your OS Keychain (macOS Keychain / Windows Credential store). Script generation uses Gemini 3.5 Flash Lite with keyframe grounding, and Burmese narration uses free native Neural TTS (Nilar/Thiha) normalized to -14 LUFS.",
+          "content_my": "Google AI Studio ကရတဲ့ Gemini API Key (`AIza...`) တစ်ခုတည်း ထည့်လိုက်ရုံနဲ့ OS Keychain ထဲ လုံခြုံစွာသိမ်းပေးပြီး မြန်မာစကားပြော (Nilar/Thiha Neural Voice -14 LUFS — Free) နဲ့ မြန်မာစာတန်းထိုးကို အလိုအလျောက် ထုတ်ပေးပါတယ်။",
+          "tags": ["api key", "gemini", "keychain", "voice", "tts", "lufs", "nilar", "thiha", "အသံ", "ကီး", "free"],
+          "question_variants": [
+            "Where is my Gemini API key stored?",
+            "Gemini API Key ဘယ်မှာထည့်ရမလဲ"
+          ],
+          "allowed_roles": ["*"],
+          "requires_live_data": false
+        },
+        {
+          "id": "setup-002",
+          "topic": "Quick Start Guide (Zero-Knowledge)",
+          "topic_my": "RecapStudio ဘယ်လိုစသုံးမလဲ",
+          "content": "1) Drop a video (Auto-Split recommends part count automatically), 2) pick 9:16 or 16:9 and Full Part or Viral Highlights, 3) click Auto Create to export verified MP4s, .srt sidecars, Part Badges, and recap_script_full.md.",
+          "content_my": "၁) ဇာတ်ကားဗီဒီယိုထည့်ပါ (Auto-Split က အပိုင်းအရေအတွက် အလိုအလျောက်တွက်ပေးပါတယ်)၊ ၂) 9:16 သို့မဟုတ် 16:9 ရွေးပါ၊ ၃) Auto Create နှိပ်လိုက်ရုံနဲ့ Verified MP4 + .srt + Part Badge + recap_script_full.md အကုန်ထုတ်ပေးပါတယ်။",
+          "tags": ["how to", "help", "guide", "start", "onboarding", "ဘယ်လိုသုံး", "စသုံး", "ကူညီ"],
+          "question_variants": [
+            "How do I use RecapStudio?",
+            "RecapStudio ဘယ်လိုသုံးရမလဲ"
+          ],
+          "allowed_roles": ["*"],
+          "requires_live_data": false
+        },
+        {
+          "id": "setup-003",
+          "topic": "YouTube Link Ingest & Caption Grounding",
+          "topic_my": "YouTube link ထည့်လို့ရလား",
+          "content": "Yes! Paste any https://youtube.com or https://youtu.be link directly below the drop zone (or inside AI Assistant chat). RecapStudio downloads the MP4 plus official/auto captions via yt-dlp and feeds captions into Gemini for accurate Burmese recaps.",
+          "content_my": "ဟုတ်ကဲ့ ရပါတယ်! ဗီဒီယိုထည့်တဲ့အောက်က YouTube Link box ထဲမှာ (သို့မဟုတ် AI Assistant Chat ထဲမှာ) YouTube link (`youtube.com` / `youtu.be`) တိုက်ရိုက်ထည့်ပြီး Load နှိပ်လိုက်ရုံနဲ့ ဗီဒီယိုနဲ့ စာတန်းထိုးပါ အလိုအလျောက်ဒေါင်းလုဒ်ဆွဲပြီး မြန်မာစကားပြော Recap ထုတ်ပေးပါတယ်။",
+          "tags": ["youtube", "link", "url", "yt-dlp", "youtu.be", "shorts", "ယူကျု", "လင့်"],
+          "question_variants": [
+            "Can I paste a YouTube link?",
+            "YouTube link ထည့်လို့ရလား"
+          ],
+          "allowed_roles": ["*"],
+          "requires_live_data": false
+        }
+      ],
+      "procedures": [],
+      "sops": [],
+      "tips": []
+    },
+    "troubleshooting": {
+      "title": "Troubleshooting & Errors",
+      "title_my": "အမှားပြင်ဆင်ခြင်း လမ်းညွှန်",
+      "policies": [
+        {
+          "id": "trouble-001",
+          "topic": "Gemini 404, 429, 503 & Invalid Key Errors",
+          "topic_my": "Gemini 404 / 503 Error ဖြစ်ရင် ဘာလုပ်ရမလဲ",
+          "content": "RecapStudio automatically retries HTTP 429/503 with exponential backoff and falls back across Gemini 3.5 Flash Lite and Gemini 3 Flash models. If you see Invalid API Key (401/403), verify your key starts with AIza from Google AI Studio.",
+          "content_my": "HTTP 429 သို့မဟုတ် 503 ဖြစ်ပါက RecapStudio က အလိုအလျောက် 3 ကြိမ် retry နှင့် fallback model ပြောင်းပေးပါတယ်။ 401/403 Invalid Key ဖြစ်ပါက Google AI Studio မှ `AIza...` Key အသစ် ပြန်ထည့်ပေးပါ။",
+          "tags": ["404", "429", "503", "error", "fail", "quota", "unavailable", "မအောင်မြင်", "ပြတ်တောက်"],
+          "question_variants": [
+            "Why did I get Gemini 503 or 404 error?",
+            "Gemini 503 error ဖြစ်နေတယ် ဘယ်လိုလုပ်ရမလဲ"
+          ],
+          "allowed_roles": ["*"],
+          "requires_live_data": false
+        }
+      ],
+      "procedures": [],
+      "sops": [],
+      "tips": []
+    }
+  },
+  "faqs": [
+    {
+      "id": "faq-001",
+      "question": "Does RecapStudio burn in Part Badges and save SRT files?",
+      "question_my": "အပိုင်းနံပါတ် Badge နဲ့ SRT စာတန်းထိုးဖိုင်ပါ သိမ်းပေးလား?",
+      "answer": "Yes. Each exported part burns in the top-corner Burmese Part Badge (when enabled), saves a clean .srt sidecar file, and writes a master recap_script_full.md in your chosen folder.",
+      "answer_my": "ဟုတ်ကဲ့။ Part Badge (`အပိုင်း (၁) / ၁၀`) ကို ဗီဒီယိုထောင့်မှာ ထည့်ပေးပြီး `.srt` စာတန်းထိုးဖိုင်နဲ့ `recap_script_full.md` ကိုပါ ရွေးထားတဲ့ Folder ထဲ အတူသိမ်းပေးပါတယ်။",
+      "domain": "export",
+      "tags": ["badge", "srt", "script", "sidecar", "အပိုင်း", "စာတန်းထိုးဖိုင်"],
+      "allowed_roles": ["*"],
+      "requires_live_data": false
+    }
+  ]
+}

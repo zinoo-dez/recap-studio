@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>RecapStudio</string>
+    <key>CFBundleIdentifier</key>
+    <string>studio.recap.ios</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array>
+        <string>studio.recap.ios.export</string>
+        <string>studio.recap.ios.upload</string>
+    </array>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
+    <key>UISupportsDocumentBrowser</key>
+    <true/>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>RecapStudio reads your local 4K movies directly on-device without uploading raw files to the cloud.</string>
+</dict>
+</plist>
