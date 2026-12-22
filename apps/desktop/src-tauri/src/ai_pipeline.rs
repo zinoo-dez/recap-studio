@@ -932,7 +932,7 @@ fn render_myanmar_subtitle_pngs(
     #[cfg(not(target_os = "macos"))]
     {
         let _ = (segments, aspect_ratio, resolution, workdir);
-        return Vec::new();
+        Vec::new()
     }
 
     #[cfg(target_os = "macos")]
@@ -1089,7 +1089,7 @@ fn render_part_badge_png(
     #[cfg(not(target_os = "macos"))]
     {
         let _ = (part_index, part_count, aspect_ratio, resolution, workdir);
-        return None;
+        None
     }
 
     #[cfg(target_os = "macos")]
