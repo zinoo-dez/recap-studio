@@ -1,0 +1,217 @@
+package studio.recap.android.ui
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import studio.recap.android.core.AspectRatio
+import studio.recap.android.core.BurmeseVoice
+import studio.recap.android.core.ExportQuality
+import studio.recap.android.core.PartWindow
+import studio.recap.android.core.RecapCoreBridge
+import studio.recap.android.core.RecapMode
+import studio.recap.android.core.ValidatedYouTubeUrl
+import studio.recap.android.core.YouTubeUrlValidator
+import studio.recap.android.media.ThermalState
+import studio.recap.android.media.VideoMetadata
+import studio.recap.android.security.SecretStore
+
+@Immutable
+sealed interface ExportUiState {
+    data object Idle : ExportUiState
+    data class Running(
+        val percent: Int,
+        val currentPart: Int,
+        val totalParts: Int,
+    ) : ExportUiState
+
+    data class Succeeded(
+        val outputDir: String,
+        val totalParts: Int,
+    ) : ExportUiState
+
+    data class Failed(val message: String) : ExportUiState
+}
+
+@Immutable
+data class RecapUiState(
+    val isDarkTheme: Boolean = true,
+    val isInspectingVideo: Boolean = false,
+    val selectedVideo: VideoMetadata? = null,
+    val youtubeInput: String = "",
+    val validatedYouTube: ValidatedYouTubeUrl? = null,
+    val youtubeError: String? = null,
+    val partCount: Int = 5,
+    val recommendedPartCount: Int = 5,
+    val aspectRatio: AspectRatio = AspectRatio.PORTRAIT_9X16,
+    val quality: ExportQuality = ExportQuality.P720,
+    val recapMode: RecapMode = RecapMode.FULL_PART,
+    val aiNarrationEnabled: Boolean = true,
+    val burmeseVoice: BurmeseVoice = BurmeseVoice.NILAR,
+    val partBadgeEnabled: Boolean = true,
+    val hasSavedGeminiKey: Boolean = false,
+    val thermalState: ThermalState = ThermalState.NOMINAL,
+    val exportState: ExportUiState = ExportUiState.Idle,
+    val statusBanner: String? = null,
+) {
+    val activeDurationMs: Long
+        get() = selectedVideo?.durationMs ?: 0L
+
+    val partWindows: List<PartWindow>
+        get() = if (activeDurationMs > 0L) {
+            RecapCoreBridge.buildPartWindows(activeDurationMs, partCount)
+        } else {
+            emptyList()
+        }
+
+    val perPartDurationMs: Long
+        get() = if (activeDurationMs > 0L) activeDurationMs / partCount.coerceAtLeast(1) else 0L
+
+    val canStartExport: Boolean
+        get() = selectedVideo != null &&
+            thermalState != ThermalState.THROTTLE_REQUIRED &&
+            exportState !is ExportUiState.Running
+}
+
+class RecapViewModel(
+    private val secretStore: SecretStore,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(
+        RecapUiState(hasSavedGeminiKey = secretStore.hasGeminiApiKey()),
+    )
+    val uiState: StateFlow<RecapUiState> = _uiState.asStateFlow()
+
+    fun toggleTheme() {
+        _uiState.update { it.copy(isDarkTheme = !it.isDarkTheme) }
+    }
+
+    fun setInspectingVideo(inspecting: Boolean) {
+        _uiState.update { it.copy(isInspectingVideo = inspecting) }
+    }
+
+    fun onVideoSelected(metadata: VideoMetadata) {
+        val recommended = RecapCoreBridge.recommendPartCount(metadata.durationMs)
+        _uiState.update {
+            it.copy(
+                isInspectingVideo = false,
+                selectedVideo = metadata,
+                recommendedPartCount = recommended,
+                partCount = recommended,
+                exportState = ExportUiState.Idle,
+                statusBanner = null,
+            )
+        }
+    }
+
+    fun onVideoInspectFailed(reason: String) {
+        _uiState.update {
+            it.copy(
+                isInspectingVideo = false,
+                statusBanner = "Video inspect failed: $reason",
+            )
+        }
+    }
+
+    fun onYouTubeInputChange(value: String) {
+        _uiState.update { it.copy(youtubeInput = value, youtubeError = null) }
+    }
+
+    fun validateYouTubeLink(): ValidatedYouTubeUrl? {
+        val raw = _uiState.value.youtubeInput
+        val result = YouTubeUrlValidator.validate(raw)
+        return result.fold(
+            onSuccess = { valid ->
+                _uiState.update {
+                    it.copy(
+                        validatedYouTube = valid,
+                        youtubeError = null,
+                        statusBanner = "YouTube ID ready: ${valid.videoId}",
+                    )
+                }
+                valid
+            },
+            onFailure = { err ->
+                _uiState.update {
+                    it.copy(
+                        validatedYouTube = null,
+                        youtubeError = err.message ?: "Invalid YouTube URL",
+                    )
+                }
+                null
+            },
+        )
+    }
+
+    fun setPartCount(count: Int) {
+        val clamped = count.coerceIn(1, 50)
+        _uiState.update { it.copy(partCount = clamped) }
+    }
+
+    fun setAspectRatio(ratio: AspectRatio) {
+        _uiState.update { it.copy(aspectRatio = ratio) }
+    }
+
+    fun setQuality(quality: ExportQuality) {
+        _uiState.update { it.copy(quality = quality) }
+    }
+
+    fun setRecapMode(mode: RecapMode) {
+        _uiState.update { it.copy(recapMode = mode) }
+    }
+
+    fun setAiNarrationEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(aiNarrationEnabled = enabled) }
+    }
+
+    fun setBurmeseVoice(voice: BurmeseVoice) {
+        _uiState.update { it.copy(burmeseVoice = voice) }
+    }
+
+    fun setPartBadgeEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(partBadgeEnabled = enabled) }
+    }
+
+    fun saveGeminiApiKey(rawKey: String) {
+        val trimmed = rawKey.trim()
+        if (trimmed.length < 16) {
+            _uiState.update { it.copy(statusBanner = "API key looks too short (min 16 chars)") }
+            return
+        }
+        secretStore.saveGeminiApiKey(trimmed)
+        _uiState.update {
+            it.copy(
+                hasSavedGeminiKey = true,
+                statusBanner = "Gemini API key encrypted in Android Keystore",
+            )
+        }
+    }
+
+    fun clearGeminiApiKey() {
+        secretStore.clearGeminiApiKey()
+        _uiState.update {
+            it.copy(
+                hasSavedGeminiKey = false,
+                statusBanner = "Gemini API key removed from Keystore",
+            )
+        }
+    }
+
+    fun updateThermalState(state: ThermalState) {
+        _uiState.update { it.copy(thermalState = state) }
+    }
+
+    fun updateExportState(state: ExportUiState) {
+        _uiState.update { it.copy(exportState = state) }
+    }
+
+    class Factory(private val secretStore: SecretStore) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return RecapViewModel(secretStore) as T
+        }
+    }
+}

@@ -1,16 +1,28 @@
 package studio.recap.android.media
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.ServiceInfo
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import androidx.core.app.NotificationCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import studio.recap.android.core.AspectRatio
+import studio.recap.android.core.ExportQuality
 import studio.recap.android.core.RecapCoreBridge
+import java.io.File
 
 /**
  * Durable background WorkManager worker for local 4K Virtual Splitting export via Media3 Transformer.
- * Automatically yields/retries if the device enters severe thermal throttling.
+ * - Promotes to Android 14+ Foreground Service (`FOREGROUND_SERVICE_TYPE_DATA_SYNC`) for Doze resilience.
+ * - Automatically yields/retries (`Result.retry()`) if the device enters severe thermal throttling.
+ * - Writes MP4 parts + Myanmar Unicode `.srt` sidecars into app-scoped `Movies/RecapStudio/`.
  */
 @UnstableApi
 class RecapExportWorker(
@@ -24,21 +36,155 @@ class RecapExportWorker(
             return Result.retry()
         }
 
-        val sourceUriStr = inputData.getString(KEY_SOURCE_URI) ?: return Result.failure()
-        val planJson = inputData.getString(KEY_RENDER_PLAN_JSON) ?: return Result.success()
+        val sourceUriStr = inputData.getString(KEY_SOURCE_URI) ?: return Result.failure(
+            workDataOf(KEY_ERROR to "Missing source video URI"),
+        )
+        val title = inputData.getString(KEY_MOVIE_TITLE) ?: "recap_movie"
+        val durationMs = inputData.getLong(KEY_DURATION_MS, 0L)
+        val partCount = inputData.getInt(KEY_PART_COUNT, 1).coerceIn(1, 50)
         val aspectName = inputData.getString(KEY_ASPECT_RATIO) ?: AspectRatio.PORTRAIT_9X16.name
-        val aspect = runCatching { AspectRatio.valueOf(aspectName) }.getOrDefault(AspectRatio.PORTRAIT_9X16)
+        val qualityName = inputData.getString(KEY_QUALITY) ?: ExportQuality.P720.name
+        val muteAudio = inputData.getBoolean(KEY_MUTE_SOURCE_AUDIO, false)
 
-        val plan = runCatching { RecapCoreBridge.decodeRenderPlan(planJson) }.getOrElse {
-            return Result.failure()
+        val aspect = runCatching { AspectRatio.valueOf(aspectName) }.getOrDefault(AspectRatio.PORTRAIT_9X16)
+        val quality = runCatching { ExportQuality.valueOf(qualityName) }.getOrDefault(ExportQuality.P720)
+        val sourceUri = Uri.parse(sourceUriStr)
+
+        val resolvedDurationMs = if (durationMs > 0L) {
+            durationMs
+        } else {
+            runCatching { engine.inspectVideoMetadata(sourceUri).durationMs }.getOrDefault(60_000L)
         }
-        val _composition = engine.buildLocalRecapComposition(Uri.parse(sourceUriStr), plan, aspect)
-        return Result.success()
+
+        val outputDir = resolveOutputDirectory(title)
+        val windows = RecapCoreBridge.buildPartWindows(resolvedDurationMs, partCount)
+
+        runCatching { setForeground(createForegroundInfo(0, windows.size)) }
+
+        for ((idx, window) in windows.withIndex()) {
+            if (isStopped) return Result.failure(workDataOf(KEY_ERROR to "Export cancelled"))
+            if (engine.checkThermalState() == ThermalState.THROTTLE_REQUIRED) {
+                return Result.retry()
+            }
+
+            val progressPct = ((idx * 100) / windows.size).coerceIn(0, 99)
+            setProgress(
+                workDataOf(
+                    KEY_PROGRESS_PERCENT to progressPct,
+                    KEY_CURRENT_PART to window.partNumber,
+                    KEY_TOTAL_PARTS to windows.size,
+                ),
+            )
+            runCatching { setForeground(createForegroundInfo(window.partNumber, windows.size)) }
+
+            val plan = RecapCoreBridge.buildVirtualPartPlan(
+                title = title,
+                window = window,
+                muteSourceAudio = muteAudio,
+            )
+            val partTag = window.partNumber.toString().padStart(2, '0')
+            val mp4File = File(outputDir, "recap_part_$partTag.mp4")
+            val srtFile = File(outputDir, "recap_part_$partTag.srt")
+
+            val composition = engine.buildLocalRecapComposition(
+                sourceUri = sourceUri,
+                plan = plan,
+                aspectRatio = aspect,
+                quality = quality,
+            )
+
+            try {
+                engine.exportComposition(composition, mp4File.absolutePath)
+                srtFile.writeText(plan.subtitleContent, Charsets.UTF_8)
+            } catch (e: Exception) {
+                return Result.failure(
+                    workDataOf(KEY_ERROR to "Part ${window.partNumber} failed: ${e.message ?: "unknown"}"),
+                )
+            }
+        }
+
+        setProgress(
+            workDataOf(
+                KEY_PROGRESS_PERCENT to 100,
+                KEY_CURRENT_PART to windows.size,
+                KEY_TOTAL_PARTS to windows.size,
+            ),
+        )
+
+        return Result.success(
+            workDataOf(
+                KEY_OUTPUT_DIR to outputDir.absolutePath,
+                KEY_TOTAL_PARTS to windows.size,
+            ),
+        )
+    }
+
+    private fun resolveOutputDirectory(title: String): File {
+        val baseDir = applicationContext.getExternalFilesDir(Environment.DIRECTORY_MOVIES)
+            ?: applicationContext.filesDir
+        val safeTitle = title
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .take(48)
+            .ifBlank { "recap_export" }
+        return File(File(baseDir, "RecapStudio"), safeTitle).apply { mkdirs() }
+    }
+
+    private fun createForegroundInfo(currentPart: Int, totalParts: Int): ForegroundInfo {
+        ensureNotificationChannel()
+        val statusText = if (currentPart == 0) {
+            "Preparing 4K Virtual Splitting..."
+        } else {
+            "Exporting Part $currentPart / $totalParts (Hardware MediaCodec)"
+        }
+        val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+            .setContentTitle("RecapStudio Export")
+            .setContentText(statusText)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setProgress(totalParts, currentPart, currentPart == 0)
+            .build()
+
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+        } else {
+            ForegroundInfo(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                ?: return
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "RecapStudio Video Export",
+                NotificationManager.IMPORTANCE_LOW,
+            )
+            nm.createNotificationChannel(channel)
+        }
     }
 
     companion object {
+        const val UNIQUE_WORK_NAME = "recap_local_virtual_export"
         const val KEY_SOURCE_URI = "source_uri"
-        const val KEY_RENDER_PLAN_JSON = "render_plan_json"
+        const val KEY_MOVIE_TITLE = "movie_title"
+        const val KEY_DURATION_MS = "duration_ms"
+        const val KEY_PART_COUNT = "part_count"
         const val KEY_ASPECT_RATIO = "aspect_ratio"
+        const val KEY_QUALITY = "quality"
+        const val KEY_MUTE_SOURCE_AUDIO = "mute_source_audio"
+        const val KEY_PROGRESS_PERCENT = "progress_percent"
+        const val KEY_CURRENT_PART = "current_part"
+        const val KEY_TOTAL_PARTS = "total_parts"
+        const val KEY_OUTPUT_DIR = "output_dir"
+        const val KEY_ERROR = "error"
+
+        private const val CHANNEL_ID = "recap_export_channel"
+        private const val NOTIFICATION_ID = 4107
     }
 }

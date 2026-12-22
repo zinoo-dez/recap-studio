@@ -5,93 +5,188 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
+import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
-import studio.recap.android.core.AlignedSegment
-import studio.recap.android.core.AspectRatio
+import kotlinx.coroutines.launch
 import studio.recap.android.media.HardwareMediaEngine
 import studio.recap.android.media.RecapExportWorker
+import studio.recap.android.media.ThermalMonitor
+import studio.recap.android.security.AndroidKeystoreSecretStore
+import studio.recap.android.ui.ExportUiState
 import studio.recap.android.ui.RecapStudioScreen
+import studio.recap.android.ui.RecapStudioTheme
+import studio.recap.android.ui.RecapViewModel
 
 @UnstableApi
 class MainActivity : ComponentActivity() {
 
     private lateinit var mediaEngine: HardwareMediaEngine
-    private var selectedVideoUri by mutableStateOf<Uri?>(null)
-    private var sourceSummary by mutableStateOf("Tap Export or Pick Local 4K Movie (SAF)")
+    private lateinit var thermalMonitor: ThermalMonitor
+
+    private val viewModel: RecapViewModel by viewModels {
+        RecapViewModel.Factory(AndroidKeystoreSecretStore(applicationContext))
+    }
 
     private val openMovieLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
         if (uri != null) {
-            contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION,
-            )
-            selectedVideoUri = uri
-            sourceSummary = "SAF Stream: ${uri.lastPathSegment ?: "4K_Movie.mkv"}"
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            inspectSelectedMovie(uri)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        mediaEngine = HardwareMediaEngine(applicationContext)
+        enableEdgeToEdge()
 
-        val sampleSegments = listOf(
-            AlignedSegment(
-                sequenceIndex = 1,
-                sourceStartMs = 120_000L,
-                sourceEndMs = 132_400L,
-                outputStartMs = 0L,
-                outputEndMs = 12_400L,
-                ttsDurationMs = 12_400L,
-                audioRef = "seg_0001.aac",
-                narrationText = "ဇာတ်လမ်းအစမှာပဲ အဓိကဇာတ်ကောင်ဟာ စွန့်ပစ်ဂိုဒေါင်ထဲ ဝင်လာပါတယ်။",
-            ),
-        )
+        mediaEngine = HardwareMediaEngine(applicationContext)
+        thermalMonitor = ThermalMonitor(applicationContext)
+
+        observeThermalStatus()
+        observeExportProgress()
 
         setContent {
-            RecapStudioScreen(
-                title = "RecapStudio Mobile",
-                sourceSummary = sourceSummary,
-                aspectRatio = AspectRatio.PORTRAIT_9X16,
-                thermalState = mediaEngine.checkThermalState(),
-                segments = sampleSegments,
-                onStartLocalExport = {
-                    val uri = selectedVideoUri
-                    if (uri == null) {
-                        openMovieLauncher.launch(arrayOf("video/*"))
-                    } else {
-                        enqueueLocalVirtualExport(uri)
-                    }
-                },
-            )
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            RecapStudioTheme(darkTheme = state.isDarkTheme) {
+                RecapStudioScreen(
+                    state = state,
+                    onPickLocalMovie = { openMovieLauncher.launch(arrayOf("video/*")) },
+                    onYouTubeInputChange = viewModel::onYouTubeInputChange,
+                    onValidateYouTube = { viewModel.validateYouTubeLink() },
+                    onSelectPartCount = viewModel::setPartCount,
+                    onSelectAspectRatio = viewModel::setAspectRatio,
+                    onSelectQuality = viewModel::setQuality,
+                    onSelectRecapMode = viewModel::setRecapMode,
+                    onToggleAiNarration = viewModel::setAiNarrationEnabled,
+                    onSelectVoice = viewModel::setBurmeseVoice,
+                    onTogglePartBadge = viewModel::setPartBadgeEnabled,
+                    onSaveApiKey = viewModel::saveGeminiApiKey,
+                    onClearApiKey = viewModel::clearGeminiApiKey,
+                    onToggleTheme = viewModel::toggleTheme,
+                    onStartExport = ::enqueueLocalVirtualExport,
+                    onCancelExport = ::cancelLocalExport,
+                )
+            }
         }
     }
 
-    private fun enqueueLocalVirtualExport(sourceUri: Uri) {
+    private fun inspectSelectedMovie(uri: Uri) {
+        viewModel.setInspectingVideo(true)
+        lifecycleScope.launch {
+            runCatching { mediaEngine.inspectVideoMetadata(uri) }
+                .onSuccess { viewModel.onVideoSelected(it) }
+                .onFailure { viewModel.onVideoInspectFailed(it.message ?: "unreadable media") }
+        }
+    }
+
+    private fun observeThermalStatus() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                thermalMonitor.observeThermalState().collect { thermal ->
+                    viewModel.updateThermalState(thermal)
+                }
+            }
+        }
+    }
+
+    private fun observeExportProgress() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                WorkManager.getInstance(applicationContext)
+                    .getWorkInfosForUniqueWorkFlow(RecapExportWorker.UNIQUE_WORK_NAME)
+                    .collect { infos ->
+                        val info = infos.firstOrNull() ?: return@collect
+                        when (info.state) {
+                            WorkInfo.State.ENQUEUED,
+                            WorkInfo.State.RUNNING -> {
+                                val pct = info.progress.getInt(RecapExportWorker.KEY_PROGRESS_PERCENT, 0)
+                                val part = info.progress.getInt(RecapExportWorker.KEY_CURRENT_PART, 1)
+                                val total = info.progress.getInt(
+                                    RecapExportWorker.KEY_TOTAL_PARTS,
+                                    viewModel.uiState.value.partCount,
+                                )
+                                viewModel.updateExportState(ExportUiState.Running(pct, part, total))
+                            }
+
+                            WorkInfo.State.SUCCEEDED -> {
+                                val dir = info.outputData.getString(RecapExportWorker.KEY_OUTPUT_DIR).orEmpty()
+                                val total = info.outputData.getInt(
+                                    RecapExportWorker.KEY_TOTAL_PARTS,
+                                    viewModel.uiState.value.partCount,
+                                )
+                                viewModel.updateExportState(ExportUiState.Succeeded(dir, total))
+                            }
+
+                            WorkInfo.State.FAILED -> {
+                                val err = info.outputData.getString(RecapExportWorker.KEY_ERROR)
+                                    ?: "Export failed"
+                                viewModel.updateExportState(ExportUiState.Failed(err))
+                            }
+
+                            WorkInfo.State.CANCELLED -> {
+                                viewModel.updateExportState(ExportUiState.Idle)
+                            }
+
+                            WorkInfo.State.BLOCKED -> Unit
+                        }
+                    }
+            }
+        }
+    }
+
+    private fun enqueueLocalVirtualExport() {
+        val state = viewModel.uiState.value
+        val video = state.selectedVideo ?: return
+
+        val constraints = Constraints.Builder()
+            .setRequiresBatteryNotLow(true)
+            .build()
+
         val request = OneTimeWorkRequestBuilder<RecapExportWorker>()
+            .setConstraints(constraints)
             .setInputData(
                 workDataOf(
-                    RecapExportWorker.KEY_SOURCE_URI to sourceUri.toString(),
-                    RecapExportWorker.KEY_ASPECT_RATIO to AspectRatio.PORTRAIT_9X16.name,
+                    RecapExportWorker.KEY_SOURCE_URI to video.uriString,
+                    RecapExportWorker.KEY_MOVIE_TITLE to video.displayName.substringBeforeLast('.'),
+                    RecapExportWorker.KEY_DURATION_MS to video.durationMs,
+                    RecapExportWorker.KEY_PART_COUNT to state.partCount,
+                    RecapExportWorker.KEY_ASPECT_RATIO to state.aspectRatio.name,
+                    RecapExportWorker.KEY_QUALITY to state.quality.name,
+                    RecapExportWorker.KEY_MUTE_SOURCE_AUDIO to state.aiNarrationEnabled,
                 ),
             )
             .build()
 
         WorkManager.getInstance(applicationContext)
             .enqueueUniqueWork(
-                "recap_local_virtual_export",
-                ExistingWorkPolicy.KEEP,
+                RecapExportWorker.UNIQUE_WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
                 request,
             )
-        sourceSummary = "Background 4K Virtual Export Enqueued"
+    }
+
+    private fun cancelLocalExport() {
+        WorkManager.getInstance(applicationContext)
+            .cancelUniqueWork(RecapExportWorker.UNIQUE_WORK_NAME)
+        viewModel.updateExportState(ExportUiState.Idle)
     }
 }

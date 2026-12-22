@@ -88,3 +88,27 @@ jobs:
       - name: Run Swift 6 unit tests
         working-directory: apps/ios
         run: swift test
+
+  android-native:
+    name: Android Native (Kotlin 2.2, Compose, Media3 & APK Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run Android unit & security tests and assemble Debug APK
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --max-workers=2
+      - name: Android Anti-AI-Slop & Adaptive Orientation Gate
+        working-directory: .
+        run: |
+          if grep -rnE "Sparkles|android:screenOrientation|from-purple|via-violet|blur-3xl" apps/android/app/src; then
+            echo "ERROR: Banned AI-slop or orientation lock detected in Android app!"
+            exit 1
+          fi
