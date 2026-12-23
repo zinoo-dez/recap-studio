@@ -161,3 +161,53 @@ pub fn retrieve_hybrid_rag_chunks(
         })
         .collect()
 }
+
+pub fn cosine_sim_slice(a: &[f64], b: &[f64]) -> f64 {
+    let n = a.len().min(b.len());
+    if n == 0 {
+        return 0.0;
+    }
+    let mut dot = 0.0;
+    let mut na = 0.0;
+    let mut nb = 0.0;
+    for i in 0..n {
+        dot += a[i] * b[i];
+        na += a[i] * a[i];
+        nb += b[i] * b[i];
+    }
+    let denom = na.sqrt() * nb.sqrt();
+    if denom > 0.0 { dot / denom } else { 0.0 }
+}
+
+/// Optional online dense embedding call (`gemini-embedding-001`) with strict 6s timeout.
+/// Returns `None` cleanly when offline or key is invalid so callers fall back to 128-dim hash vectors.
+pub async fn fetch_gemini_embedding(api_key: &str, text: &str) -> Option<Vec<f64>> {
+    let key = api_key.trim();
+    if key.len() < 16 || text.trim().is_empty() {
+        return None;
+    }
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(6))
+        .build()
+        .ok()?;
+    let url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent";
+    let body = serde_json::json!({
+        "model": "models/gemini-embedding-001",
+        "content": { "parts": [{ "text": text.chars().take(1500).collect::<String>() }] }
+    });
+    let resp = client
+        .post(url)
+        .header("x-goog-api-key", key)
+        .json(&body)
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let val: serde_json::Value = resp.json().await.ok()?;
+    val["embedding"]["values"]
+        .as_array()
+        .map(|arr| arr.iter().filter_map(serde_json::Value::as_f64).collect())
+        .filter(|v: &Vec<f64>| !v.is_empty())
+}

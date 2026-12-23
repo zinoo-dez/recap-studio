@@ -16,6 +16,8 @@ import androidx.work.workDataOf
 import studio.recap.android.core.AspectRatio
 import studio.recap.android.core.ExportQuality
 import studio.recap.android.core.RecapCoreBridge
+import studio.recap.android.data.GeminiRecapClient
+import studio.recap.android.security.AndroidKeystoreSecretStore
 import java.io.File
 
 /**
@@ -58,6 +60,14 @@ class RecapExportWorker(
 
         val outputDir = resolveOutputDirectory(title)
         val windows = RecapCoreBridge.buildPartWindows(resolvedDurationMs, partCount)
+        val geminiApiKey = if (muteAudio) {
+            runCatching { AndroidKeystoreSecretStore(applicationContext).loadGeminiApiKey() }.getOrNull()
+        } else {
+            null
+        }
+        val geminiClient = GeminiRecapClient()
+        var rollingSummary = ""
+        val masterScript = StringBuilder("# $title — Burmese Movie Recap Script\n\n")
 
         runCatching { setForeground(createForegroundInfo(0, windows.size)) }
 
@@ -77,10 +87,30 @@ class RecapExportWorker(
             )
             runCatching { setForeground(createForegroundInfo(window.partNumber, windows.size)) }
 
+            val generatedNarration = if (!geminiApiKey.isNullOrBlank()) {
+                geminiClient.generateBurmesePartScript(
+                    apiKey = geminiApiKey,
+                    movieTitle = title,
+                    window = window,
+                    previousSummary = rollingSummary,
+                ).getOrNull()?.also { partScript ->
+                    if (partScript.storySummary.isNotBlank()) {
+                        rollingSummary = partScript.storySummary
+                    }
+                }?.let { partScript ->
+                    listOf(partScript.hook, partScript.narration)
+                        .filter { it.isNotBlank() }
+                        .joinToString("\n")
+                }
+            } else {
+                null
+            }
+
             val plan = RecapCoreBridge.buildVirtualPartPlan(
                 title = title,
                 window = window,
                 muteSourceAudio = muteAudio,
+                narrationText = generatedNarration,
             )
             val partTag = window.partNumber.toString().padStart(2, '0')
             val mp4File = File(outputDir, "recap_part_$partTag.mp4")
@@ -96,11 +126,17 @@ class RecapExportWorker(
             try {
                 engine.exportComposition(composition, mp4File.absolutePath)
                 srtFile.writeText(plan.subtitleContent, Charsets.UTF_8)
+                masterScript.append("## Part ${window.partNumber}/${windows.size} (${RecapCoreBridge.formatDuration(window.startMs)} - ${RecapCoreBridge.formatDuration(window.endMs)})\n")
+                masterScript.append(plan.timeline.segments.firstOrNull()?.narrationText.orEmpty()).append("\n\n")
             } catch (e: Exception) {
                 return Result.failure(
                     workDataOf(KEY_ERROR to "Part ${window.partNumber} failed: ${e.message ?: "unknown"}"),
                 )
             }
+        }
+
+        runCatching {
+            File(outputDir, "recap_script_full.md").writeText(masterScript.toString(), Charsets.UTF_8)
         }
 
         setProgress(

@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/recap-studio/backend/internal/ai"
 	"github.com/recap-studio/backend/internal/domain"
 	"github.com/recap-studio/backend/internal/security"
 	"github.com/recap-studio/backend/internal/usecase"
@@ -27,6 +28,7 @@ const (
 type Server struct {
 	svc            *usecase.RecapService
 	jwt            *security.JWTManager
+	aiRouter       *ai.Router
 	stripeSecret   string
 	metricsToken   string
 	limiter        RateLimitBackend
@@ -39,6 +41,7 @@ func NewServer(svc *usecase.RecapService, jwtMgr *security.JWTManager) *Server {
 	s := &Server{
 		svc:            svc,
 		jwt:            jwtMgr,
+		aiRouter:       ai.NewRouter(nil, nil),
 		limiter:        NewRateLimiter(20, 40),
 		metrics:        &Metrics{},
 		allowedOrigins: defaultAllowedOrigins(),
@@ -114,9 +117,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Per-IP token-bucket / Redis rate limiter on auth & mutating job endpoints
-	if s.limiter != nil && r.Method == http.MethodPost &&
-		(strings.HasPrefix(r.URL.Path, "/v1/auth/") || r.URL.Path == "/v1/jobs") {
+	// Per-IP token-bucket / Redis rate limiter on auth, uploads, payments, projects, assistant & mutating job endpoints
+	if s.limiter != nil && r.Method == http.MethodPost && isRateLimitedPath(r.URL.Path) {
 		if !s.limiter.Allow(clientIPKey(r) + ":" + r.URL.Path) {
 			s.metrics.RateLimitedTotal.Add(1)
 			w.Header().Set("Retry-After", "1")
@@ -165,6 +167,7 @@ func (s *Server) routes() {
 	s.mux.Handle("GET /v1/jobs/{id}/stream", s.requireAuth(http.HandlerFunc(s.handleJobStream)))
 	s.mux.Handle("POST /v1/jobs/{id}/segments/{seg_id}/regenerate", s.requireAuth(http.HandlerFunc(s.handleRegenerateSegment)))
 	s.mux.Handle("POST /v1/billing/local-payments", s.requireAuth(http.HandlerFunc(s.handleSubmitLocalPayment)))
+	s.mux.Handle("POST /v1/assistant/chat", s.requireAuth(http.HandlerFunc(s.handleAssistantChat)))
 	s.mux.Handle("GET /v1/admin/payments", s.requireAuth(http.HandlerFunc(s.handleListPendingPayments)))
 	s.mux.Handle("POST /v1/admin/payments/{id}/decision", s.requireAuth(http.HandlerFunc(s.handleDecidePayment)))
 }
@@ -638,4 +641,38 @@ func writeDomainError(w http.ResponseWriter, r *http.Request, err error) {
 	default:
 		writeError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")
 	}
+}
+
+func (s *Server) WithAIRouter(router *ai.Router) *Server {
+	if router != nil {
+		s.aiRouter = router
+	}
+	return s
+}
+
+func isRateLimitedPath(path string) bool {
+	return strings.HasPrefix(path, "/v1/auth/") ||
+		path == "/v1/jobs" ||
+		path == "/v1/uploads/multipart/init" ||
+		path == "/v1/billing/local-payments" ||
+		path == "/v1/projects" ||
+		path == "/v1/assistant/chat" ||
+		strings.HasSuffix(path, "/regenerate")
+}
+
+func (s *Server) handleAssistantChat(w http.ResponseWriter, r *http.Request) {
+	p := principalFrom(r.Context())
+	var body struct {
+		Message string `json:"message"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 16<<10)).Decode(&body); err != nil {
+		writeError(w, r, http.StatusBadRequest, "INVALID_JSON", "malformed request body")
+		return
+	}
+	resp, err := s.aiRouter.Chat(r.Context(), p, body.Message)
+	if err != nil {
+		writeError(w, r, http.StatusBadRequest, "INVALID_INPUT", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, resp)
 }

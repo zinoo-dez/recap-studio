@@ -542,6 +542,12 @@ pub async fn route_assistant_query_async(
         "generationConfig": { "temperature": 0.2, "maxOutputTokens": 320 }
     });
 
+    const ASSISTANT_MODEL_CASCADE: &[&str] = &[
+        "gemini-3.5-flash-lite",
+        "gemini-3-flash-preview",
+        "gemini-2.5-flash-lite",
+    ];
+
     let Ok(client) = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(12))
         .build()
@@ -549,21 +555,33 @@ pub async fn route_assistant_query_async(
         return base;
     };
 
-    let url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
-    if let Ok(resp) = client
-        .post(url)
-        .header("x-goog-api-key", key)
-        .json(&body)
-        .send()
-        .await
-        && resp.status().is_success()
-        && let Ok(val) = resp.json::<serde_json::Value>().await
-        && let Some(text) = val["candidates"][0]["content"]["parts"][0]["text"].as_str()
-        && !text.trim().is_empty()
-    {
-        base.message = sanitize_assistant_markdown(text.trim());
-        base.meta.route_reason = "tier2_hybrid_rag_gemini_synthesized".to_string();
-        base.meta.tokens_used = val["usageMetadata"]["totalTokenCount"].as_u64();
+    for model in ASSISTANT_MODEL_CASCADE {
+        let url = format!(
+            "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        );
+        let Ok(resp) = client
+            .post(&url)
+            .header("x-goog-api-key", key)
+            .json(&body)
+            .send()
+            .await
+        else {
+            continue;
+        };
+        let status = resp.status();
+        if status.as_u16() == 404 || status.as_u16() == 429 || status.as_u16() == 503 {
+            continue;
+        }
+        if status.is_success()
+            && let Ok(val) = resp.json::<serde_json::Value>().await
+            && let Some(text) = val["candidates"][0]["content"]["parts"][0]["text"].as_str()
+            && !text.trim().is_empty()
+        {
+            base.message = sanitize_assistant_markdown(text.trim());
+            base.meta.route_reason = format!("tier2_hybrid_rag_gemini_synthesized:{model}");
+            base.meta.tokens_used = val["usageMetadata"]["totalTokenCount"].as_u64();
+            break;
+        }
     }
     base
 }

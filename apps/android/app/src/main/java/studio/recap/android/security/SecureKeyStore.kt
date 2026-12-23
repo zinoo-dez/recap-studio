@@ -10,15 +10,24 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+data class StoredAuthTokens(
+    val accessToken: String,
+    val refreshToken: String,
+)
+
 interface SecretStore {
     fun saveGeminiApiKey(apiKey: String)
     fun loadGeminiApiKey(): String?
     fun clearGeminiApiKey()
     fun hasGeminiApiKey(): Boolean
+
+    fun saveAuthTokens(accessToken: String, refreshToken: String) {}
+    fun loadAuthTokens(): StoredAuthTokens? = null
+    fun clearAuthTokens() {}
 }
 
 /**
- * Hardware-backed Android Keystore (AES-256-GCM) storage for sensitive API keys.
+ * Hardware-backed Android Keystore (AES-256-GCM) storage for sensitive API keys and auth tokens.
  * Never persists plaintext credentials in SharedPreferences.
  */
 class AndroidKeystoreSecretStore(context: Context) : SecretStore {
@@ -30,22 +39,52 @@ class AndroidKeystoreSecretStore(context: Context) : SecretStore {
             clearGeminiApiKey()
             return
         }
+        prefs.edit().putString(KEY_GEMINI_API_ENC, encryptToBase64(trimmed)).apply()
+    }
+
+    override fun loadGeminiApiKey(): String? = decryptFromPref(KEY_GEMINI_API_ENC)
+
+    override fun clearGeminiApiKey() {
+        prefs.edit().remove(KEY_GEMINI_API_ENC).apply()
+    }
+
+    override fun hasGeminiApiKey(): Boolean = prefs.contains(KEY_GEMINI_API_ENC)
+
+    override fun saveAuthTokens(accessToken: String, refreshToken: String) {
+        prefs.edit()
+            .putString(KEY_ACCESS_TOKEN_ENC, encryptToBase64(accessToken.trim()))
+            .putString(KEY_REFRESH_TOKEN_ENC, encryptToBase64(refreshToken.trim()))
+            .apply()
+    }
+
+    override fun loadAuthTokens(): StoredAuthTokens? {
+        val access = decryptFromPref(KEY_ACCESS_TOKEN_ENC) ?: return null
+        val refresh = decryptFromPref(KEY_REFRESH_TOKEN_ENC) ?: return null
+        return StoredAuthTokens(access, refresh)
+    }
+
+    override fun clearAuthTokens() {
+        prefs.edit()
+            .remove(KEY_ACCESS_TOKEN_ENC)
+            .remove(KEY_REFRESH_TOKEN_ENC)
+            .apply()
+    }
+
+    private fun encryptToBase64(plaintext: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey())
         val iv = cipher.iv
-        val ciphertext = cipher.doFinal(trimmed.toByteArray(Charsets.UTF_8))
+        val ciphertext = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
 
         val combined = ByteArray(1 + iv.size + ciphertext.size)
         combined[0] = iv.size.toByte()
         System.arraycopy(iv, 0, combined, 1, iv.size)
         System.arraycopy(ciphertext, 0, combined, 1 + iv.size, ciphertext.size)
-
-        val encoded = Base64.encodeToString(combined, Base64.NO_WRAP)
-        prefs.edit().putString(KEY_GEMINI_API_ENC, encoded).apply()
+        return Base64.encodeToString(combined, Base64.NO_WRAP)
     }
 
-    override fun loadGeminiApiKey(): String? {
-        val encoded = prefs.getString(KEY_GEMINI_API_ENC, null) ?: return null
+    private fun decryptFromPref(prefKey: String): String? {
+        val encoded = prefs.getString(prefKey, null) ?: return null
         return runCatching {
             val combined = Base64.decode(encoded, Base64.NO_WRAP)
             if (combined.size < 2) return null
@@ -59,12 +98,6 @@ class AndroidKeystoreSecretStore(context: Context) : SecretStore {
             String(cipher.doFinal(ciphertext), Charsets.UTF_8)
         }.getOrNull()
     }
-
-    override fun clearGeminiApiKey() {
-        prefs.edit().remove(KEY_GEMINI_API_ENC).apply()
-    }
-
-    override fun hasGeminiApiKey(): Boolean = prefs.contains(KEY_GEMINI_API_ENC)
 
     private fun getOrCreateSecretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
@@ -91,5 +124,7 @@ class AndroidKeystoreSecretStore(context: Context) : SecretStore {
         private const val GCM_TAG_BITS = 128
         private const val PREFS_NAME = "recap_studio_secure_vault"
         private const val KEY_GEMINI_API_ENC = "gemini_api_key_enc"
+        private const val KEY_ACCESS_TOKEN_ENC = "auth_access_token_enc"
+        private const val KEY_REFRESH_TOKEN_ENC = "auth_refresh_token_enc"
     }
 }

@@ -185,9 +185,9 @@ func clientIPKey(r *http.Request) string {
 
 func defaultAllowedOrigins() map[string]struct{} {
 	return map[string]struct{}{
-		"tauri://localhost":     {},
+		"tauri://localhost":      {},
 		"http://tauri.localhost": {},
-		"http://127.0.0.1:1420": {},
-		"http://localhost:1420": {},
+		"http://127.0.0.1:1420":  {},
+		"http://localhost:1420":  {},
 	}
 }
