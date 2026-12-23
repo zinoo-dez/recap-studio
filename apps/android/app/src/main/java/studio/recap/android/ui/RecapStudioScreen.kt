@@ -85,6 +85,7 @@ fun RecapStudioScreen(
     onPickLocalMovie: () -> Unit,
     onYouTubeInputChange: (String) -> Unit,
     onValidateYouTube: () -> Unit,
+    onCancelYouTube: () -> Unit = {},
     onSelectPartCount: (Int) -> Unit,
     onSelectAspectRatio: (AspectRatio) -> Unit,
     onSelectQuality: (ExportQuality) -> Unit,
@@ -145,6 +146,7 @@ fun RecapStudioScreen(
                                 onPickLocalMovie = onPickLocalMovie,
                                 onYouTubeInputChange = onYouTubeInputChange,
                                 onValidateYouTube = onValidateYouTube,
+                                onCancelYouTube = onCancelYouTube,
                             )
                         }
                         item(key = "part_card") {
@@ -224,6 +226,7 @@ fun RecapStudioScreen(
                             onPickLocalMovie = onPickLocalMovie,
                             onYouTubeInputChange = onYouTubeInputChange,
                             onValidateYouTube = onValidateYouTube,
+                            onCancelYouTube = onCancelYouTube,
                         )
                     }
                     item(key = "part_card") {
@@ -374,6 +377,7 @@ private fun SourceInputCard(
     onPickLocalMovie: () -> Unit,
     onYouTubeInputChange: (String) -> Unit,
     onValidateYouTube: () -> Unit,
+    onCancelYouTube: () -> Unit,
 ) {
     val palette = LocalStudioPalette.current
     Surface(
@@ -475,17 +479,41 @@ private fun SourceInputCard(
                     ),
                 )
                 Button(
-                    onClick = onValidateYouTube,
+                    onClick = if (state.isDownloadingYouTube) onCancelYouTube else onValidateYouTube,
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = palette.elevated,
-                        contentColor = palette.textPrimary,
+                        containerColor = if (state.isDownloadingYouTube) palette.danger else palette.elevated,
+                        contentColor = if (state.isDownloadingYouTube) Color.White else palette.textPrimary,
                     ),
-                    border = BorderStroke(1.dp, palette.border),
+                    border = BorderStroke(1.dp, if (state.isDownloadingYouTube) palette.danger else palette.border),
                     modifier = Modifier.height(52.dp),
                 ) {
-                    Text(text = "Check", fontSize = 13.sp)
+                    Text(
+                        text = if (state.isDownloadingYouTube) "Stop" else "Load",
+                        fontSize = 13.sp,
+                    )
                 }
+            }
+
+            if (state.isDownloadingYouTube) {
+                LinearProgressIndicator(
+                    progress = { (state.youtubeDownloadPercent / 100f).coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp),
+                    color = palette.accent,
+                    trackColor = palette.elevated,
+                )
+            }
+
+            if (!state.youtubeTitle.isNullOrBlank()) {
+                Text(
+                    text = "${state.youtubeTitle} • ${state.youtubeAuthor ?: "YouTube"}",
+                    color = palette.success,
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             if (state.youtubeError != null) {
@@ -493,8 +521,9 @@ private fun SourceInputCard(
                     text = state.youtubeError,
                     color = palette.danger,
                     fontSize = 12.sp,
+                    lineHeight = 18.sp,
                 )
-            } else if (state.validatedYouTube != null) {
+            } else if (state.validatedYouTube != null && state.youtubeTitle.isNullOrBlank()) {
                 Text(
                     text = "Verified YouTube ID: ${state.validatedYouTube.videoId}",
                     color = palette.success,

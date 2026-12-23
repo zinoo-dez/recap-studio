@@ -1,13 +1,16 @@
 package studio.recap.android
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,7 +23,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import studio.recap.android.data.YouTubeDownloader
 import studio.recap.android.media.HardwareMediaEngine
 import studio.recap.android.media.RecapExportWorker
 import studio.recap.android.media.ThermalMonitor
@@ -35,6 +40,8 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var mediaEngine: HardwareMediaEngine
     private lateinit var thermalMonitor: ThermalMonitor
+    private val youTubeDownloader = YouTubeDownloader()
+    private var youTubeJob: Job? = null
 
     private val viewModel: RecapViewModel by viewModels {
         RecapViewModel.Factory(AndroidKeystoreSecretStore(applicationContext))
@@ -66,12 +73,21 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            SideEffect {
+                val style = if (state.isDarkTheme) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
             RecapStudioTheme(darkTheme = state.isDarkTheme) {
                 RecapStudioScreen(
                     state = state,
                     onPickLocalMovie = { openMovieLauncher.launch(arrayOf("video/*")) },
                     onYouTubeInputChange = viewModel::onYouTubeInputChange,
-                    onValidateYouTube = { viewModel.validateYouTubeLink() },
+                    onValidateYouTube = ::loadYouTubeVideo,
+                    onCancelYouTube = ::cancelYouTubeDownload,
                     onSelectPartCount = viewModel::setPartCount,
                     onSelectAspectRatio = viewModel::setAspectRatio,
                     onSelectQuality = viewModel::setQuality,
@@ -96,6 +112,49 @@ class MainActivity : ComponentActivity() {
                 .onSuccess { viewModel.onVideoSelected(it) }
                 .onFailure { viewModel.onVideoInspectFailed(it.message ?: "unreadable media") }
         }
+    }
+
+    private fun loadYouTubeVideo() {
+        val validated = viewModel.validateYouTubeLink() ?: return
+        youTubeJob?.cancel()
+        viewModel.onYouTubeDownloadStarted()
+        youTubeJob = lifecycleScope.launch {
+            val result = youTubeDownloader.downloadVideo(
+                context = applicationContext,
+                validated = validated,
+                onMetadataLoaded = { info ->
+                    viewModel.onYouTubeMetadataLoaded(info.title, info.authorName)
+                },
+                onProgress = { pct ->
+                    viewModel.onYouTubeDownloadProgress(pct)
+                },
+            )
+            result.fold(
+                onSuccess = { downloaded ->
+                    runCatching { mediaEngine.inspectVideoMetadata(downloaded.fileUri) }
+                        .onSuccess { meta ->
+                            viewModel.onVideoSelected(
+                                meta.copy(
+                                    displayName = downloaded.title,
+                                    fileSizeBytes = downloaded.fileSizeBytes.coerceAtLeast(meta.fileSizeBytes),
+                                ),
+                            )
+                        }
+                        .onFailure { err ->
+                            viewModel.onYouTubeDownloadFailed(err.message ?: "Failed to inspect downloaded MP4")
+                        }
+                },
+                onFailure = { err ->
+                    viewModel.onYouTubeDownloadFailed(err.message ?: "YouTube download failed")
+                },
+            )
+        }
+    }
+
+    private fun cancelYouTubeDownload() {
+        youTubeJob?.cancel()
+        youTubeJob = null
+        viewModel.onYouTubeDownloadCancelled()
     }
 
     private fun observeThermalStatus() {

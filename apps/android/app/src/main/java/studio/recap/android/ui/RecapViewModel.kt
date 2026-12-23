@@ -43,6 +43,10 @@ data class RecapUiState(
     val selectedVideo: VideoMetadata? = null,
     val youtubeInput: String = "",
     val validatedYouTube: ValidatedYouTubeUrl? = null,
+    val youtubeTitle: String? = null,
+    val youtubeAuthor: String? = null,
+    val isDownloadingYouTube: Boolean = false,
+    val youtubeDownloadPercent: Int = 0,
     val youtubeError: String? = null,
     val partCount: Int = 5,
     val recommendedPartCount: Int = 5,
@@ -129,7 +133,8 @@ class RecapViewModel(
                     it.copy(
                         validatedYouTube = valid,
                         youtubeError = null,
-                        statusBanner = "YouTube ID ready: ${valid.videoId}",
+                        youtubeTitle = null,
+                        youtubeAuthor = null,
                     )
                 }
                 valid
@@ -138,12 +143,63 @@ class RecapViewModel(
                 _uiState.update {
                     it.copy(
                         validatedYouTube = null,
+                        isDownloadingYouTube = false,
                         youtubeError = err.message ?: "Invalid YouTube URL",
                     )
                 }
                 null
             },
         )
+    }
+
+    fun onYouTubeDownloadStarted() {
+        _uiState.update {
+            it.copy(
+                isDownloadingYouTube = true,
+                youtubeDownloadPercent = 0,
+                youtubeError = null,
+                statusBanner = "YouTube ဗီဒီယို အချက်အလက် ဆွဲယူနေပါသည်...",
+            )
+        }
+    }
+
+    fun onYouTubeMetadataLoaded(title: String, author: String) {
+        _uiState.update {
+            it.copy(
+                youtubeTitle = title.ifBlank { null },
+                youtubeAuthor = author.ifBlank { null },
+            )
+        }
+    }
+
+    fun onYouTubeDownloadProgress(percent: Int) {
+        _uiState.update {
+            it.copy(
+                youtubeDownloadPercent = percent.coerceIn(0, 100),
+                statusBanner = "YouTube ဗီဒီယို ဒေါင်းလုဒ်ဆွဲနေပါသည် ($percent%)...",
+            )
+        }
+    }
+
+    fun onYouTubeDownloadFailed(errorMessage: String) {
+        _uiState.update {
+            it.copy(
+                isDownloadingYouTube = false,
+                youtubeDownloadPercent = 0,
+                youtubeError = errorMessage,
+                statusBanner = null,
+            )
+        }
+    }
+
+    fun onYouTubeDownloadCancelled() {
+        _uiState.update {
+            it.copy(
+                isDownloadingYouTube = false,
+                youtubeDownloadPercent = 0,
+                statusBanner = "YouTube download cancelled",
+            )
+        }
     }
 
     fun setPartCount(count: Int) {
