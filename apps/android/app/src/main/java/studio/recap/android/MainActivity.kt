@@ -24,7 +24,10 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.recap.android.data.GeminiRecapClient
 import studio.recap.android.data.YouTubeDownloader
@@ -164,35 +167,52 @@ class MainActivity : ComponentActivity() {
         val validated = state.validatedYouTube ?: return
         val apiKey = AndroidKeystoreSecretStore(applicationContext).loadGeminiApiKey()
         if (apiKey.isNullOrBlank()) {
-            viewModel.onYouTubeDownloadFailed(
+            viewModel.onYouTubeAnalysisFailed(
                 "Gemini API Key ထည့်ပြီး Save နှိပ်ပေးပါ — Sign-in မလိုဘဲ YouTube Burmese Recap ချက်ချင်း ထုတ်ပေးပါမည်။",
             )
             return
         }
         youTubeJob?.cancel()
-        viewModel.onYouTubeDownloadStarted()
-        viewModel.updateExportState(ExportUiState.Running(20, 1, state.partCount))
+        geminiRecapClient.cancelActiveRequest()
+        viewModel.onYouTubeAnalysisStarted(state.partCount)
+
         youTubeJob = lifecycleScope.launch {
-            val res = geminiRecapClient.analyzeYouTubeUrl(
-                apiKey = apiKey,
-                validated = validated,
-                titleHint = state.youtubeTitle ?: validated.videoId,
-                partCount = state.partCount,
-            )
-            res.fold(
-                onSuccess = { plan ->
-                    val outDir = geminiRecapClient.saveYouTubeRecapFiles(
-                        context = applicationContext,
-                        videoId = validated.videoId,
-                        plan = plan,
-                    )
-                    viewModel.onYouTubeRecapGenerated(plan.parts, outDir.absolutePath)
-                },
-                onFailure = { err ->
-                    viewModel.updateExportState(ExportUiState.Idle)
-                    viewModel.onYouTubeDownloadFailed(err.message ?: "Gemini YouTube analysis failed")
-                },
-            )
+            val tickerJob = launch {
+                var secs = 0
+                while (isActive) {
+                    delay(1_000L)
+                    secs += 1
+                    viewModel.onYouTubeAnalysisTick(secs)
+                }
+            }
+            try {
+                val res = geminiRecapClient.analyzeYouTubeUrl(
+                    apiKey = apiKey,
+                    validated = validated,
+                    titleHint = state.youtubeTitle ?: validated.videoId,
+                    partCount = state.partCount,
+                    onModelAttempt = { model ->
+                        viewModel.onYouTubeAnalysisAttempt(model, state.partCount)
+                    },
+                )
+                res.fold(
+                    onSuccess = { plan ->
+                        val outDir = geminiRecapClient.saveYouTubeRecapFiles(
+                            context = applicationContext,
+                            videoId = validated.videoId,
+                            plan = plan,
+                        )
+                        viewModel.onYouTubeRecapGenerated(plan.parts, outDir.absolutePath)
+                    },
+                    onFailure = { err ->
+                        viewModel.onYouTubeAnalysisFailed(GeminiRecapClient.formatUserFacingError(err))
+                    },
+                )
+            } catch (ce: CancellationException) {
+                throw ce
+            } finally {
+                tickerJob.cancel()
+            }
         }
     }
 
@@ -295,6 +315,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun cancelLocalExport() {
+        youTubeJob?.cancel()
+        youTubeJob = null
+        geminiRecapClient.cancelActiveRequest()
+        viewModel.onYouTubeAnalysisCancelled()
         WorkManager.getInstance(applicationContext)
             .cancelUniqueWork(RecapExportWorker.UNIQUE_WORK_NAME)
         viewModel.updateExportState(ExportUiState.Idle)

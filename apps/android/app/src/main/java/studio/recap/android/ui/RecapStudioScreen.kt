@@ -212,73 +212,78 @@ fun RecapStudioScreen(
                     }
                 }
             } else {
-                LazyColumn(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(vertical = 12.dp),
                 ) {
                     if (state.statusBanner != null || state.exportState !is ExportUiState.Idle) {
-                        item(key = "status_card") {
-                            ExportStatusBanner(state = state)
-                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        ExportStatusBanner(state = state)
                     }
-                    item(key = "source_card") {
-                        SourceInputCard(
-                            state = state,
-                            onPickLocalMovie = onPickLocalMovie,
-                            onYouTubeInputChange = onYouTubeInputChange,
-                            onValidateYouTube = onValidateYouTube,
-                            onCancelYouTube = onCancelYouTube,
-                        )
-                    }
-                    item(key = "part_card") {
-                        PartCountCard(
-                            state = state,
-                            onSelectPartCount = onSelectPartCount,
-                        )
-                    }
-                    item(key = "format_card") {
-                        FormatQualityCard(
-                            state = state,
-                            onSelectAspectRatio = onSelectAspectRatio,
-                            onSelectQuality = onSelectQuality,
-                            onSelectRecapMode = onSelectRecapMode,
-                        )
-                    }
-                    item(key = "ai_card") {
-                        BurmeseAiCard(
-                            state = state,
-                            onToggleAiNarration = onToggleAiNarration,
-                            onSelectVoice = onSelectVoice,
-                            onTogglePartBadge = onTogglePartBadge,
-                            onSaveApiKey = onSaveApiKey,
-                            onClearApiKey = onClearApiKey,
-                        )
-                    }
-                    item(key = "timeline_header") {
-                        TimelineHeader(
-                            partCount = state.partWindows.size,
-                            aspectRatio = state.aspectRatio,
-                            quality = state.quality,
-                        )
-                    }
-                    if (state.partWindows.isEmpty() && state.youtubeRecapParts.isEmpty()) {
-                        item(key = "timeline_empty") {
-                            EmptyTimelineCard()
-                        }
-                    } else if (state.youtubeRecapParts.isNotEmpty()) {
-                        items(state.youtubeRecapParts, key = { it.partNumber }) { ytPart ->
-                            YouTubeRecapPartRow(part = ytPart, totalParts = state.youtubeRecapParts.size)
-                        }
-                    } else {
-                        items(state.partWindows, key = { it.partNumber }) { part ->
-                            PartWindowRow(
-                                part = part,
-                                partBadgeEnabled = state.partBadgeEnabled,
-                                aiEnabled = state.aiNarrationEnabled,
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp),
+                    ) {
+                        item(key = "source_card") {
+                            SourceInputCard(
+                                state = state,
+                                onPickLocalMovie = onPickLocalMovie,
+                                onYouTubeInputChange = onYouTubeInputChange,
+                                onValidateYouTube = onValidateYouTube,
+                                onCancelYouTube = onCancelYouTube,
                             )
+                        }
+                        item(key = "part_card") {
+                            PartCountCard(
+                                state = state,
+                                onSelectPartCount = onSelectPartCount,
+                            )
+                        }
+                        item(key = "format_card") {
+                            FormatQualityCard(
+                                state = state,
+                                onSelectAspectRatio = onSelectAspectRatio,
+                                onSelectQuality = onSelectQuality,
+                                onSelectRecapMode = onSelectRecapMode,
+                            )
+                        }
+                        item(key = "ai_card") {
+                            BurmeseAiCard(
+                                state = state,
+                                onToggleAiNarration = onToggleAiNarration,
+                                onSelectVoice = onSelectVoice,
+                                onTogglePartBadge = onTogglePartBadge,
+                                onSaveApiKey = onSaveApiKey,
+                                onClearApiKey = onClearApiKey,
+                            )
+                        }
+                        item(key = "timeline_header") {
+                            TimelineHeader(
+                                partCount = state.partWindows.size,
+                                aspectRatio = state.aspectRatio,
+                                quality = state.quality,
+                            )
+                        }
+                        if (state.partWindows.isEmpty() && state.youtubeRecapParts.isEmpty()) {
+                            item(key = "timeline_empty") {
+                                EmptyTimelineCard()
+                            }
+                        } else if (state.youtubeRecapParts.isNotEmpty()) {
+                            items(state.youtubeRecapParts, key = { it.partNumber }) { ytPart ->
+                                YouTubeRecapPartRow(part = ytPart, totalParts = state.youtubeRecapParts.size)
+                            }
+                        } else {
+                            items(state.partWindows, key = { it.partNumber }) { part ->
+                                PartWindowRow(
+                                    part = part,
+                                    partBadgeEnabled = state.partBadgeEnabled,
+                                    aiEnabled = state.aiNarrationEnabled,
+                                )
+                            }
                         }
                     }
                 }
@@ -488,6 +493,7 @@ private fun SourceInputCard(
                 )
                 Button(
                     onClick = if (state.isDownloadingYouTube) onCancelYouTube else onValidateYouTube,
+                    enabled = !state.isAnalyzingYouTube,
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (state.isDownloadingYouTube) palette.danger else palette.elevated,
@@ -505,7 +511,6 @@ private fun SourceInputCard(
 
             if (state.isDownloadingYouTube) {
                 LinearProgressIndicator(
-                    progress = { (state.youtubeDownloadPercent / 100f).coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp),
@@ -524,14 +529,14 @@ private fun SourceInputCard(
                 )
             }
 
-            if (state.youtubeError != null) {
+            if (state.youtubeError != null && state.exportState !is ExportUiState.Failed) {
                 Text(
                     text = state.youtubeError,
                     color = palette.danger,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
                 )
-            } else if (state.validatedYouTube != null && state.youtubeTitle.isNullOrBlank()) {
+            } else if (state.validatedYouTube != null && state.youtubeTitle.isNullOrBlank() && state.exportState !is ExportUiState.Failed) {
                 Text(
                     text = "Verified YouTube ID: ${state.validatedYouTube.videoId}",
                     color = palette.success,
@@ -912,29 +917,52 @@ private fun ExportStatusBanner(state: RecapUiState) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Exporting Part ${exp.currentPart} / ${exp.totalParts}",
+                            text = when {
+                                exp.stageLabel.isNotBlank() -> exp.stageLabel
+                                exp.percent < 0 -> "Gemini AI က YouTube ဗီဒီယိုကို ကြည့်ရှုနေပါသည်..."
+                                else -> "Exporting Part ${exp.currentPart} / ${exp.totalParts}"
+                            },
                             color = palette.textPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "${exp.percent}%",
+                            text = if (exp.percent < 0) {
+                                if (exp.elapsedSeconds > 0) "AI • ${exp.elapsedSeconds}s" else "AI"
+                            } else {
+                                "${exp.percent}%"
+                            },
                             color = palette.accent,
                             fontSize = 13.sp,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                         )
                     }
-                    LinearProgressIndicator(
-                        progress = { (exp.percent / 100f).coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp),
-                        color = palette.accent,
-                        trackColor = palette.elevated,
-                    )
+                    if (exp.percent < 0) {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp),
+                            color = palette.accent,
+                            trackColor = palette.elevated,
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            progress = { (exp.percent / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp),
+                            color = palette.accent,
+                            trackColor = palette.elevated,
+                        )
+                    }
                 }
             }
         }
@@ -997,6 +1025,7 @@ private fun ExportStatusBanner(state: RecapUiState) {
                         text = exp.message,
                         color = palette.textPrimary,
                         fontSize = 12.sp,
+                        lineHeight = 19.sp,
                     )
                 }
             }
@@ -1227,7 +1256,15 @@ private fun ExportBottomBar(
                         modifier = Modifier.padding(end = 6.dp),
                     )
                     Text(
-                        text = "Stop Export (${state.exportState.percent}%)",
+                        text = if (state.exportState.percent < 0) {
+                            if (state.exportState.elapsedSeconds > 0) {
+                                "Stop AI Analysis (${state.exportState.elapsedSeconds}s)"
+                            } else {
+                                "Stop AI Analysis"
+                            }
+                        } else {
+                            "Stop Export (${state.exportState.percent}%)"
+                        },
                         fontWeight = FontWeight.SemiBold,
                     )
                 }

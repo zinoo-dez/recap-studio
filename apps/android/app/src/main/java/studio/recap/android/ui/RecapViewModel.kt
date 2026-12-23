@@ -27,6 +27,8 @@ sealed interface ExportUiState {
         val percent: Int,
         val currentPart: Int,
         val totalParts: Int,
+        val stageLabel: String = "",
+        val elapsedSeconds: Int = 0,
     ) : ExportUiState
 
     data class Succeeded(
@@ -47,6 +49,7 @@ data class RecapUiState(
     val youtubeTitle: String? = null,
     val youtubeAuthor: String? = null,
     val isDownloadingYouTube: Boolean = false,
+    val isAnalyzingYouTube: Boolean = false,
     val youtubeDownloadPercent: Int = 0,
     val youtubeRecapParts: List<YouTubeRecapPart> = emptyList(),
     val youtubeError: String? = null,
@@ -80,7 +83,8 @@ data class RecapUiState(
         get() = (selectedVideo != null || validatedYouTube != null) &&
             thermalState != ThermalState.THROTTLE_REQUIRED &&
             exportState !is ExportUiState.Running &&
-            !isDownloadingYouTube
+            !isDownloadingYouTube &&
+            !isAnalyzingYouTube
 }
 
 class RecapViewModel(
@@ -124,7 +128,14 @@ class RecapViewModel(
     }
 
     fun onYouTubeInputChange(value: String) {
-        _uiState.update { it.copy(youtubeInput = value, youtubeError = null) }
+        _uiState.update { current ->
+            val nextExport = if (current.exportState is ExportUiState.Failed) ExportUiState.Idle else current.exportState
+            current.copy(
+                youtubeInput = value,
+                youtubeError = null,
+                exportState = nextExport,
+            )
+        }
     }
 
     fun validateYouTubeLink(): ValidatedYouTubeUrl? {
@@ -178,10 +189,78 @@ class RecapViewModel(
         }
     }
 
+    fun onYouTubeAnalysisStarted(partCount: Int) {
+        _uiState.update {
+            it.copy(
+                isDownloadingYouTube = false,
+                isAnalyzingYouTube = true,
+                youtubeError = null,
+                statusBanner = null,
+                exportState = ExportUiState.Running(
+                    percent = -1,
+                    currentPart = 1,
+                    totalParts = partCount,
+                    stageLabel = "Gemini AI ချိတ်ဆက်နေပါသည်...",
+                    elapsedSeconds = 0,
+                ),
+            )
+        }
+    }
+
+    fun onYouTubeAnalysisAttempt(model: String, partCount: Int) {
+        _uiState.update { current ->
+            val elapsed = (current.exportState as? ExportUiState.Running)?.elapsedSeconds ?: 0
+            current.copy(
+                isAnalyzingYouTube = true,
+                exportState = ExportUiState.Running(
+                    percent = -1,
+                    currentPart = 1,
+                    totalParts = partCount,
+                    stageLabel = "Gemini ($model) ကြည့်ရှုနေသည်...",
+                    elapsedSeconds = elapsed,
+                ),
+            )
+        }
+    }
+
+    fun onYouTubeAnalysisTick(elapsedSeconds: Int) {
+        _uiState.update { current ->
+            val running = current.exportState as? ExportUiState.Running ?: return@update current
+            if (running.percent >= 0) return@update current
+            current.copy(exportState = running.copy(elapsedSeconds = elapsedSeconds))
+        }
+    }
+
+    fun onYouTubeAnalysisFailed(errorMessage: String) {
+        _uiState.update {
+            it.copy(
+                isDownloadingYouTube = false,
+                isAnalyzingYouTube = false,
+                youtubeDownloadPercent = 0,
+                youtubeError = errorMessage,
+                exportState = ExportUiState.Failed(errorMessage),
+                statusBanner = null,
+            )
+        }
+    }
+
+    fun onYouTubeAnalysisCancelled() {
+        _uiState.update {
+            it.copy(
+                isDownloadingYouTube = false,
+                isAnalyzingYouTube = false,
+                youtubeDownloadPercent = 0,
+                exportState = ExportUiState.Idle,
+                statusBanner = "YouTube AI analysis stopped",
+            )
+        }
+    }
+
     fun onYouTubeRecapGenerated(parts: List<YouTubeRecapPart>, outputDir: String) {
         _uiState.update {
             it.copy(
                 isDownloadingYouTube = false,
+                isAnalyzingYouTube = false,
                 youtubeRecapParts = parts,
                 youtubeError = null,
                 exportState = ExportUiState.Succeeded(outputDir, parts.size),

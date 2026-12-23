@@ -73,4 +73,35 @@ class RecapViewModelTest {
         vm.clearGeminiApiKey()
         assertFalse(vm.uiState.value.hasSavedGeminiKey)
     }
+
+    @Test
+    fun `youTube analysis tracks separate loading state, elapsed seconds, and error recovery`() {
+        val vm = RecapViewModel(FakeSecretStore())
+        vm.onYouTubeInputChange("https://youtu.be/Ym0WvTtf8yY")
+        assertNotNull(vm.validateYouTubeLink())
+        assertTrue(vm.uiState.value.canStartExport)
+
+        vm.onYouTubeAnalysisStarted(5)
+        assertTrue(vm.uiState.value.isAnalyzingYouTube)
+        assertFalse(vm.uiState.value.isDownloadingYouTube)
+        assertFalse(vm.uiState.value.canStartExport)
+        val running1 = vm.uiState.value.exportState as ExportUiState.Running
+        assertEquals(-1, running1.percent)
+
+        vm.onYouTubeAnalysisAttempt("gemini-3.5-flash-lite", 5)
+        vm.onYouTubeAnalysisTick(12)
+        val running2 = vm.uiState.value.exportState as ExportUiState.Running
+        assertTrue(running2.stageLabel.contains("gemini-3.5-flash-lite"))
+        assertEquals(12, running2.elapsedSeconds)
+
+        vm.onYouTubeAnalysisFailed("Timeout error")
+        assertFalse(vm.uiState.value.isAnalyzingYouTube)
+        assertTrue(vm.uiState.value.exportState is ExportUiState.Failed)
+        assertTrue(vm.uiState.value.canStartExport)
+
+        // Editing URL clears Failed state
+        vm.onYouTubeInputChange("https://youtu.be/dQw4w9WgXcQ")
+        assertTrue(vm.uiState.value.exportState is ExportUiState.Idle)
+        assertNull(vm.uiState.value.youtubeError)
+    }
 }
