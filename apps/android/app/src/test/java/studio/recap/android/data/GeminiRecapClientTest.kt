@@ -48,4 +48,22 @@ class GeminiRecapClientTest {
         }
         assertTrue("Expected IllegalArgumentException for blank Idempotency-Key", threw)
     }
+
+    @Test
+    fun `buildYouTubeFileUriPayload uses official Gemini fileData fileUri contract`() {
+        val client = GeminiRecapClient()
+        val payload = client.buildYouTubeFileUriPayload(
+            canonicalUrl = "https://www.youtube.com/watch?v=Ym0WvTtf8yY",
+            titleHint = "Inspirational Story",
+            partCount = 5,
+        )
+        assertTrue(payload.contains("\"fileData\""))
+        assertTrue(payload.contains("\"fileUri\":\"https://www.youtube.com/watch?v=Ym0WvTtf8yY\""))
+        assertTrue(payload.contains("5 engaging parts"))
+
+        val parsed = client.parseYouTubeRecapPlan(
+            """{"title":"Demo","parts":[{"part_number":1,"start_time":"00:00","end_time":"01:30","hook":"ဇာတ်လမ်းအစ","narration":"မြန်မာစကားပြော အကျဉ်းချုပ်"}]}""",
+        )
+        assertTrue(parsed.parts.size == 1 && parsed.parts.first().narration.contains("မြန်မာစကားပြော"))
+    }
 }

@@ -15,6 +15,7 @@ import studio.recap.android.core.RecapCoreBridge
 import studio.recap.android.core.RecapMode
 import studio.recap.android.core.ValidatedYouTubeUrl
 import studio.recap.android.core.YouTubeUrlValidator
+import studio.recap.android.data.YouTubeRecapPart
 import studio.recap.android.media.ThermalState
 import studio.recap.android.media.VideoMetadata
 import studio.recap.android.security.SecretStore
@@ -47,6 +48,7 @@ data class RecapUiState(
     val youtubeAuthor: String? = null,
     val isDownloadingYouTube: Boolean = false,
     val youtubeDownloadPercent: Int = 0,
+    val youtubeRecapParts: List<YouTubeRecapPart> = emptyList(),
     val youtubeError: String? = null,
     val partCount: Int = 5,
     val recommendedPartCount: Int = 5,
@@ -75,9 +77,10 @@ data class RecapUiState(
         get() = if (activeDurationMs > 0L) activeDurationMs / partCount.coerceAtLeast(1) else 0L
 
     val canStartExport: Boolean
-        get() = selectedVideo != null &&
+        get() = (selectedVideo != null || validatedYouTube != null) &&
             thermalState != ThermalState.THROTTLE_REQUIRED &&
-            exportState !is ExportUiState.Running
+            exportState !is ExportUiState.Running &&
+            !isDownloadingYouTube
 }
 
 class RecapViewModel(
@@ -166,8 +169,23 @@ class RecapViewModel(
     fun onYouTubeMetadataLoaded(title: String, author: String) {
         _uiState.update {
             it.copy(
+                isDownloadingYouTube = false,
                 youtubeTitle = title.ifBlank { null },
                 youtubeAuthor = author.ifBlank { null },
+                youtubeError = null,
+                statusBanner = "YouTube ready (Gemini Native Mode • Sign-in မလိုပါ)",
+            )
+        }
+    }
+
+    fun onYouTubeRecapGenerated(parts: List<YouTubeRecapPart>, outputDir: String) {
+        _uiState.update {
+            it.copy(
+                isDownloadingYouTube = false,
+                youtubeRecapParts = parts,
+                youtubeError = null,
+                exportState = ExportUiState.Succeeded(outputDir, parts.size),
+                statusBanner = null,
             )
         }
     }

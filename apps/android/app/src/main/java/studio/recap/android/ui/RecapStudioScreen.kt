@@ -192,9 +192,13 @@ fun RecapStudioScreen(
                                 quality = state.quality,
                             )
                         }
-                        if (state.partWindows.isEmpty()) {
+                        if (state.partWindows.isEmpty() && state.youtubeRecapParts.isEmpty()) {
                             item(key = "timeline_empty") {
                                 EmptyTimelineCard()
+                            }
+                        } else if (state.youtubeRecapParts.isNotEmpty()) {
+                            items(state.youtubeRecapParts, key = { it.partNumber }) { ytPart ->
+                                YouTubeRecapPartRow(part = ytPart, totalParts = state.youtubeRecapParts.size)
                             }
                         } else {
                             items(state.partWindows, key = { it.partNumber }) { part ->
@@ -260,9 +264,13 @@ fun RecapStudioScreen(
                             quality = state.quality,
                         )
                     }
-                    if (state.partWindows.isEmpty()) {
+                    if (state.partWindows.isEmpty() && state.youtubeRecapParts.isEmpty()) {
                         item(key = "timeline_empty") {
                             EmptyTimelineCard()
+                        }
+                    } else if (state.youtubeRecapParts.isNotEmpty()) {
+                        items(state.youtubeRecapParts, key = { it.partNumber }) { ytPart ->
+                            YouTubeRecapPartRow(part = ytPart, totalParts = state.youtubeRecapParts.size)
                         }
                     } else {
                         items(state.partWindows, key = { it.partNumber }) { part ->
@@ -1108,6 +1116,58 @@ private fun PartWindowRow(
 }
 
 @Composable
+private fun YouTubeRecapPartRow(
+    part: studio.recap.android.data.YouTubeRecapPart,
+    totalParts: Int,
+) {
+    val palette = LocalStudioPalette.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = palette.surface,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, palette.border),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "အပိုင်း (${part.partNumber}/$totalParts)",
+                    color = palette.textPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "${part.startTime} -> ${part.endTime}",
+                    color = palette.textSecondary,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+            if (part.hook.isNotBlank()) {
+                Text(
+                    text = part.hook,
+                    color = palette.accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = 20.sp,
+                )
+            }
+            Text(
+                text = part.narration,
+                color = palette.textPrimary,
+                fontSize = 13.sp,
+                lineHeight = 21.sp,
+            )
+        }
+    }
+}
+
+@Composable
 private fun SelectableChip(
     label: String,
     selected: Boolean,
@@ -1173,9 +1233,11 @@ private fun ExportBottomBar(
                 }
             } else {
                 val hasVideo = state.selectedVideo != null
+                val hasYouTube = state.validatedYouTube != null
+                val actionReady = hasVideo || hasYouTube
                 Button(
-                    onClick = if (hasVideo) onStartExport else onPickLocalMovie,
-                    enabled = if (hasVideo) state.canStartExport else true,
+                    onClick = if (actionReady) onStartExport else onPickLocalMovie,
+                    enabled = if (actionReady) state.canStartExport else true,
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = palette.accent,
@@ -1186,12 +1248,16 @@ private fun ExportBottomBar(
                         .height(48.dp),
                 ) {
                     Icon(
-                        imageVector = if (hasVideo) Icons.Outlined.Download else Icons.Outlined.FolderOpen,
+                        imageVector = if (actionReady) Icons.Outlined.Download else Icons.Outlined.FolderOpen,
                         contentDescription = null,
                         modifier = Modifier.padding(end = 8.dp),
                     )
                     Text(
-                        text = if (hasVideo) "Auto Create ${state.partCount} Parts" else "Pick 4K Movie (SAF)",
+                        text = when {
+                            hasVideo -> "Auto Create ${state.partCount} Parts"
+                            hasYouTube -> "Generate YouTube Recap (${state.partCount} Parts)"
+                            else -> "Pick 4K Movie (SAF)"
+                        },
                         fontWeight = FontWeight.SemiBold,
                     )
                 }

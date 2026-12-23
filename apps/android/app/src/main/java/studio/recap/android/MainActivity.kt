@@ -3,6 +3,7 @@ package studio.recap.android
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -25,6 +26,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import studio.recap.android.data.GeminiRecapClient
 import studio.recap.android.data.YouTubeDownloader
 import studio.recap.android.media.HardwareMediaEngine
 import studio.recap.android.media.RecapExportWorker
@@ -41,6 +43,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var mediaEngine: HardwareMediaEngine
     private lateinit var thermalMonitor: ThermalMonitor
     private val youTubeDownloader = YouTubeDownloader()
+    private val geminiRecapClient = GeminiRecapClient()
     private var youTubeJob: Job? = null
 
     private val viewModel: RecapViewModel by viewModels {
@@ -70,6 +73,7 @@ class MainActivity : ComponentActivity() {
 
         observeThermalStatus()
         observeExportProgress()
+        handleIncomingShareIntent(intent)
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -105,6 +109,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingShareIntent(intent)
+    }
+
+    private fun handleIncomingShareIntent(incoming: Intent?) {
+        if (incoming?.action != Intent.ACTION_SEND) return
+        val sharedUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            incoming.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            incoming.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+        if (sharedUri != null) {
+            inspectSelectedMovie(sharedUri)
+        }
+    }
+
     private fun inspectSelectedMovie(uri: Uri) {
         viewModel.setInspectingVideo(true)
         lifecycleScope.launch {
@@ -119,33 +141,56 @@ class MainActivity : ComponentActivity() {
         youTubeJob?.cancel()
         viewModel.onYouTubeDownloadStarted()
         youTubeJob = lifecycleScope.launch {
-            val result = youTubeDownloader.downloadVideo(
-                context = applicationContext,
-                validated = validated,
-                onMetadataLoaded = { info ->
-                    viewModel.onYouTubeMetadataLoaded(info.title, info.authorName)
+            val metaRes = youTubeDownloader.fetchOEmbedMetadata(validated)
+            metaRes.fold(
+                onSuccess = { info ->
+                    viewModel.onYouTubeMetadataLoaded(
+                        title = info.title.ifBlank { "YouTube (${validated.videoId})" },
+                        author = info.authorName.ifBlank { "YouTube" },
+                    )
                 },
-                onProgress = { pct ->
-                    viewModel.onYouTubeDownloadProgress(pct)
+                onFailure = {
+                    viewModel.onYouTubeMetadataLoaded(
+                        title = "YouTube (${validated.videoId})",
+                        author = "YouTube",
+                    )
                 },
             )
-            result.fold(
-                onSuccess = { downloaded ->
-                    runCatching { mediaEngine.inspectVideoMetadata(downloaded.fileUri) }
-                        .onSuccess { meta ->
-                            viewModel.onVideoSelected(
-                                meta.copy(
-                                    displayName = downloaded.title,
-                                    fileSizeBytes = downloaded.fileSizeBytes.coerceAtLeast(meta.fileSizeBytes),
-                                ),
-                            )
-                        }
-                        .onFailure { err ->
-                            viewModel.onYouTubeDownloadFailed(err.message ?: "Failed to inspect downloaded MP4")
-                        }
+        }
+    }
+
+    private fun runGeminiYouTubeRecap() {
+        val state = viewModel.uiState.value
+        val validated = state.validatedYouTube ?: return
+        val apiKey = AndroidKeystoreSecretStore(applicationContext).loadGeminiApiKey()
+        if (apiKey.isNullOrBlank()) {
+            viewModel.onYouTubeDownloadFailed(
+                "Gemini API Key ထည့်ပြီး Save နှိပ်ပေးပါ — Sign-in မလိုဘဲ YouTube Burmese Recap ချက်ချင်း ထုတ်ပေးပါမည်။",
+            )
+            return
+        }
+        youTubeJob?.cancel()
+        viewModel.onYouTubeDownloadStarted()
+        viewModel.updateExportState(ExportUiState.Running(20, 1, state.partCount))
+        youTubeJob = lifecycleScope.launch {
+            val res = geminiRecapClient.analyzeYouTubeUrl(
+                apiKey = apiKey,
+                validated = validated,
+                titleHint = state.youtubeTitle ?: validated.videoId,
+                partCount = state.partCount,
+            )
+            res.fold(
+                onSuccess = { plan ->
+                    val outDir = geminiRecapClient.saveYouTubeRecapFiles(
+                        context = applicationContext,
+                        videoId = validated.videoId,
+                        plan = plan,
+                    )
+                    viewModel.onYouTubeRecapGenerated(plan.parts, outDir.absolutePath)
                 },
                 onFailure = { err ->
-                    viewModel.onYouTubeDownloadFailed(err.message ?: "YouTube download failed")
+                    viewModel.updateExportState(ExportUiState.Idle)
+                    viewModel.onYouTubeDownloadFailed(err.message ?: "Gemini YouTube analysis failed")
                 },
             )
         }
@@ -214,7 +259,13 @@ class MainActivity : ComponentActivity() {
 
     private fun enqueueLocalVirtualExport() {
         val state = viewModel.uiState.value
-        val video = state.selectedVideo ?: return
+        val video = state.selectedVideo
+        if (video == null) {
+            if (state.validatedYouTube != null) {
+                runGeminiYouTubeRecap()
+            }
+            return
+        }
 
         val constraints = Constraints.Builder()
             .setRequiresBatteryNotLow(true)
