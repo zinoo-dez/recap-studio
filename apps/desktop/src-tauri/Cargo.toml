@@ -15,6 +15,9 @@ tauri-plugin-dialog = "2.9.0"
 thiserror = "2.0.21"
 tokio = { version = "1.55.0", features = ["time"] }
 
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
 [lints]
 workspace = true
 
