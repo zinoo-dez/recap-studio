@@ -28,6 +28,7 @@ import studio.recap.android.core.ExportQuality
 import studio.recap.android.core.IngestMode
 import studio.recap.android.core.RenderClip
 import studio.recap.android.core.RenderPlan
+import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -95,6 +96,15 @@ class HardwareMediaEngine(context: Context) {
             }
         }
 
+        if (sizeBytes <= 0L) {
+            sizeBytes = when (sourceUri.scheme?.lowercase()) {
+                "file" -> sourceUri.path?.let { runCatching { File(it).length() }.getOrDefault(0L) } ?: 0L
+                else -> runCatching {
+                    appContext.contentResolver.openFileDescriptor(sourceUri, "r")?.use { it.statSize }
+                }.getOrNull()?.coerceAtLeast(0L) ?: 0L
+            }
+        }
+
         val retriever = MediaMetadataRetriever()
         var durationMs = 0L
         var width = 1920
@@ -145,19 +155,53 @@ class HardwareMediaEngine(context: Context) {
 
     /**
      * Stage 3: Builds a hardware-accelerated Media3 Composition from `recap-core` RenderClips
-     * applying copyright-safe horizontal flip, subtle zoom, aspect ratio framing, and audio muting.
+     * applying copyright-safe horizontal flip, subtle zoom, aspect ratio framing, optional
+     * burned-in Myanmar subtitle/badge OverlayEffects, and optional Burmese voiceover audio muxing.
+     *
+     * Never outputs a silent MP4 when no voiceover WAV is available: falls back to preserving source audio.
      */
     fun buildLocalRecapComposition(
         sourceUri: Uri,
         plan: RenderPlan,
         aspectRatio: AspectRatio,
         quality: ExportQuality = ExportQuality.P720,
+        voiceoverAudioPath: String? = null,
+        overlayEffects: List<Effect> = emptyList(),
     ): Composition {
         val (targetWidth, targetHeight) = aspectRatio.dimensions(quality)
+        val wavFile = voiceoverAudioPath?.let(::File)?.takeIf { it.exists() && it.length() > 44L }
+        val replaceWithVoiceover = wavFile != null
+
         val videoItems = plan.renderClips.map { clip ->
-            buildEditedClip(sourceUri, clip, targetWidth, targetHeight)
+            buildEditedClip(
+                sourceUri = sourceUri,
+                clip = clip,
+                targetWidth = targetWidth,
+                targetHeight = targetHeight,
+                removeOriginalAudio = replaceWithVoiceover,
+                overlayEffects = overlayEffects,
+            )
         }
         val videoSequence = EditedMediaItemSequence.Builder(videoItems).build()
+
+        if (wavFile != null) {
+            val wavUri = Uri.fromFile(wavFile)
+            val maxDurationMs = plan.timeline.totalOutputDurationMs.coerceAtLeast(1_000L)
+            val clipping = MediaItem.ClippingConfiguration.Builder()
+                .setStartPositionMs(0L)
+                .setEndPositionMs(maxDurationMs)
+                .build()
+            val audioMediaItem = MediaItem.Builder()
+                .setUri(wavUri)
+                .setClippingConfiguration(clipping)
+                .build()
+            val editedAudio = EditedMediaItem.Builder(audioMediaItem)
+                .setRemoveVideo(true)
+                .build()
+            val audioSequence = EditedMediaItemSequence.Builder(listOf(editedAudio)).build()
+            return Composition.Builder(listOf(videoSequence, audioSequence)).build()
+        }
+
         return Composition.Builder(listOf(videoSequence)).build()
     }
 
@@ -166,6 +210,8 @@ class HardwareMediaEngine(context: Context) {
         clip: RenderClip,
         targetWidth: Int,
         targetHeight: Int,
+        removeOriginalAudio: Boolean,
+        overlayEffects: List<Effect>,
     ): EditedMediaItem {
         val clipping = MediaItem.ClippingConfiguration.Builder()
             .setStartPositionMs(clip.sourceStartMs)
@@ -180,19 +226,24 @@ class HardwareMediaEngine(context: Context) {
         val scaleX = if (clip.horizontalFlip) -clip.zoomFactor.toFloat() else clip.zoomFactor.toFloat()
         val scaleY = clip.zoomFactor.toFloat()
 
-        val videoEffects: List<Effect> = listOf(
-            ScaleAndRotateTransformation.Builder()
-                .setScale(scaleX, scaleY)
-                .build(),
-            Presentation.createForWidthAndHeight(
-                targetWidth,
-                targetHeight,
-                Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP,
-            ),
-        )
+        val videoEffects: List<Effect> = buildList {
+            add(
+                ScaleAndRotateTransformation.Builder()
+                    .setScale(scaleX, scaleY)
+                    .build(),
+            )
+            add(
+                Presentation.createForWidthAndHeight(
+                    targetWidth,
+                    targetHeight,
+                    Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP,
+                ),
+            )
+            addAll(overlayEffects)
+        }
 
         return EditedMediaItem.Builder(item)
-            .setRemoveAudio(clip.sourceAudioGainDb <= -90.0)
+            .setRemoveAudio(removeOriginalAudio)
             .setEffects(Effects(emptyList(), videoEffects))
             .build()
     }

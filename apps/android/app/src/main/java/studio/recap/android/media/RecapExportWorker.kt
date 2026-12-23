@@ -14,8 +14,10 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import studio.recap.android.core.AspectRatio
+import studio.recap.android.core.BurmeseVoice
 import studio.recap.android.core.ExportQuality
 import studio.recap.android.core.RecapCoreBridge
+import studio.recap.android.data.BurmeseTtsSynthesizer
 import studio.recap.android.data.GeminiRecapClient
 import studio.recap.android.security.AndroidKeystoreSecretStore
 import java.io.File
@@ -47,6 +49,9 @@ class RecapExportWorker(
         val aspectName = inputData.getString(KEY_ASPECT_RATIO) ?: AspectRatio.PORTRAIT_9X16.name
         val qualityName = inputData.getString(KEY_QUALITY) ?: ExportQuality.P720.name
         val muteAudio = inputData.getBoolean(KEY_MUTE_SOURCE_AUDIO, false)
+        val partBadgeEnabled = inputData.getBoolean(KEY_PART_BADGE_ENABLED, true)
+        val voiceName = inputData.getString(KEY_VOICE_ID) ?: BurmeseVoice.NILAR.name
+        val burmeseVoice = runCatching { BurmeseVoice.valueOf(voiceName) }.getOrDefault(BurmeseVoice.NILAR)
 
         val aspect = runCatching { AspectRatio.valueOf(aspectName) }.getOrDefault(AspectRatio.PORTRAIT_9X16)
         val quality = runCatching { ExportQuality.valueOf(qualityName) }.getOrDefault(ExportQuality.P720)
@@ -66,8 +71,10 @@ class RecapExportWorker(
             null
         }
         val geminiClient = GeminiRecapClient()
+        val ttsSynthesizer = BurmeseTtsSynthesizer()
         var rollingSummary = ""
         val masterScript = StringBuilder("# $title — Burmese Movie Recap Script\n\n")
+        var galleryDisplayDir = outputDir.absolutePath
 
         runCatching { setForeground(createForegroundInfo(0, windows.size)) }
 
@@ -115,23 +122,66 @@ class RecapExportWorker(
             val partTag = window.partNumber.toString().padStart(2, '0')
             val mp4File = File(outputDir, "recap_part_$partTag.mp4")
             val srtFile = File(outputDir, "recap_part_$partTag.srt")
+            val wavFile = File(outputDir, "recap_part_${partTag}_vo.wav")
+
+            val subtitleText = plan.timeline.segments.firstOrNull()?.narrationText.orEmpty()
+            val voiceoverPath = if (!geminiApiKey.isNullOrBlank() && !generatedNarration.isNullOrBlank()) {
+                ttsSynthesizer.synthesizeToWav(
+                    apiKey = geminiApiKey,
+                    narrationText = generatedNarration,
+                    voice = burmeseVoice,
+                    outFile = wavFile,
+                ).getOrNull()?.absolutePath
+            } else {
+                null
+            }
+
+            val (targetW, targetH) = aspect.dimensions(quality)
+            val overlayBitmap = if (partBadgeEnabled || (muteAudio && subtitleText.isNotBlank())) {
+                MyanmarOverlayRenderer.renderOverlayBitmap(
+                    width = targetW,
+                    height = targetH,
+                    subtitleText = if (muteAudio) subtitleText else "",
+                    partNumber = window.partNumber,
+                    totalParts = windows.size,
+                    showPartBadge = partBadgeEnabled,
+                )
+            } else {
+                null
+            }
+
+            val overlayEffects = overlayBitmap?.let { listOf(MyanmarOverlayRenderer.buildOverlayEffect(it)) } ?: emptyList()
 
             val composition = engine.buildLocalRecapComposition(
                 sourceUri = sourceUri,
                 plan = plan,
                 aspectRatio = aspect,
                 quality = quality,
+                voiceoverAudioPath = voiceoverPath,
+                overlayEffects = overlayEffects,
             )
 
             try {
                 engine.exportComposition(composition, mp4File.absolutePath)
                 srtFile.writeText(plan.subtitleContent, Charsets.UTF_8)
                 masterScript.append("## Part ${window.partNumber}/${windows.size} (${RecapCoreBridge.formatDuration(window.startMs)} - ${RecapCoreBridge.formatDuration(window.endMs)})\n")
-                masterScript.append(plan.timeline.segments.firstOrNull()?.narrationText.orEmpty()).append("\n\n")
+                masterScript.append(subtitleText).append("\n\n")
+
+                // Publish completed MP4 into public Gallery (Movies/RecapStudio/<title>/)
+                val published = MediaStorePublisher.publishVideoToGallery(
+                    context = applicationContext,
+                    sourceFile = mp4File,
+                    movieFolderName = title,
+                    displayFileName = "RecapStudio_${MediaStorePublisher.sanitizeSegment(title)}_part_$partTag.mp4",
+                )
+                galleryDisplayDir = published.displayLocation
             } catch (e: Exception) {
                 return Result.failure(
                     workDataOf(KEY_ERROR to "Part ${window.partNumber} failed: ${e.message ?: "unknown"}"),
                 )
+            } finally {
+                overlayBitmap?.recycle()
+                runCatching { wavFile.delete() }
             }
         }
 
@@ -149,7 +199,7 @@ class RecapExportWorker(
 
         return Result.success(
             workDataOf(
-                KEY_OUTPUT_DIR to outputDir.absolutePath,
+                KEY_OUTPUT_DIR to galleryDisplayDir,
                 KEY_TOTAL_PARTS to windows.size,
             ),
         )
@@ -214,6 +264,8 @@ class RecapExportWorker(
         const val KEY_ASPECT_RATIO = "aspect_ratio"
         const val KEY_QUALITY = "quality"
         const val KEY_MUTE_SOURCE_AUDIO = "mute_source_audio"
+        const val KEY_PART_BADGE_ENABLED = "part_badge_enabled"
+        const val KEY_VOICE_ID = "voice_id"
         const val KEY_PROGRESS_PERCENT = "progress_percent"
         const val KEY_CURRENT_PART = "current_part"
         const val KEY_TOTAL_PARTS = "total_parts"

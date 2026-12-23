@@ -302,6 +302,8 @@ class MainActivity : ComponentActivity() {
                     RecapExportWorker.KEY_ASPECT_RATIO to state.aspectRatio.name,
                     RecapExportWorker.KEY_QUALITY to state.quality.name,
                     RecapExportWorker.KEY_MUTE_SOURCE_AUDIO to state.aiNarrationEnabled,
+                    RecapExportWorker.KEY_PART_BADGE_ENABLED to state.partBadgeEnabled,
+                    RecapExportWorker.KEY_VOICE_ID to state.burmeseVoice.name,
                 ),
             )
             .build()
