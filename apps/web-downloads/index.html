@@ -1,362 +1,785 @@
 <!doctype html>
-<html lang="en">
+<html lang="my">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>RecapStudio Downloads — v1.0.0</title>
-  <meta name="description" content="Download RecapStudio v1.0.0 for Android, macOS, Windows, Linux, and iOS. 4K Virtual Splitting & Burmese AI Movie Recap Studio." />
+  <meta name="description" content="Download RecapStudio v1.0.0 for Android, macOS, Windows, Linux, and iOS. 4K Virtual Splitting and Burmese AI Movie Recap Studio." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0B0D10;
-      --surface: #14181F;
-      --elevated: #1C222C;
-      --border: #2A3240;
-      --text: #F3F4F6;
-      --muted: #9CA3AF;
+      color-scheme: dark;
+      /* 5-Level Luminance Ladder (Dark Default) */
+      --bg-stage: #05070B;
+      --bg-canvas: #090B10;
+      --bg-surface-1: #10141D;
+      --bg-surface-2: #171C28;
+      --bg-surface-3: #202737;
+      --surface-glass: rgba(16, 20, 29, 0.84);
+
+      /* Dual-Tier Border Tokens */
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-subtle: #222A3A;
+      --border-strong: #4B5B76;
+
+      /* Typography Tokens */
+      --text-primary: #F3F4F6;
+      --text-secondary: #B4BCC9;
+      --text-muted: #8B95A7;
+
+      /* Brand & Semantic Status Tokens */
       --accent: #E11D48;
       --accent-hover: #BE123C;
-      --accent-soft: #3F121D;
-      --success: #10B981;
-      --warning: #F59E0B;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-    }
+      --accent-soft: rgba(225, 29, 72, 0.14);
+      --status-ok: #10B981;
+      --status-ok-soft: rgba(16, 185, 129, 0.12);
+      --status-ok-border: rgba(16, 185, 129, 0.36);
+      --status-warn: #F59E0B;
+      --status-warn-soft: rgba(245, 158, 11, 0.12);
+      --status-warn-border: rgba(245, 158, 11, 0.36);
 
-    @media (prefers-color-scheme: light) {
-      :root.auto-light {
-        --bg: #F8FAFC;
-        --surface: #FFFFFF;
-        --elevated: #F1F5F9;
-        --border: #E2E8F0;
-        --text: #0F172A;
-        --muted: #475569;
-        --accent-soft: #FFE4E6;
-      }
+      /* Radii & Spacing Grid */
+      --r-sm: 6px;
+      --r-md: 8px;
+      --r-lg: 12px;
+      --font-sans: 'Inter', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
 
     :root[data-theme="light"] {
-      --bg: #F8FAFC;
-      --surface: #FFFFFF;
-      --elevated: #F1F5F9;
-      --border: #E2E8F0;
-      --text: #0F172A;
-      --muted: #475569;
-      --accent-soft: #FFE4E6;
+      color-scheme: light;
+      --bg-canvas: #F3F5F9;
+      --bg-surface-1: #FFFFFF;
+      --bg-surface-2: #EEF2F7;
+      --bg-surface-3: #E2E8F0;
+      --surface-glass: rgba(255, 255, 255, 0.88);
+      --border-hairline: rgba(15, 23, 42, 0.08);
+      --border-subtle: #D5DDE8;
+      --border-strong: #64748B;
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --accent-soft: rgba(225, 29, 72, 0.10);
+      --status-ok: #047857;
+      --status-ok-soft: rgba(5, 150, 105, 0.10);
+      --status-ok-border: rgba(5, 150, 105, 0.32);
+      --status-warn: #B45309;
+      --status-warn-soft: rgba(217, 119, 6, 0.10);
+      --status-warn-border: rgba(217, 119, 6, 0.32);
     }
 
-    * { box-sizing: border-box; }
-    html, body {
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-canvas);
+    }
+
+    body {
       margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Inter', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.65;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
-    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
 
-    header {
-      border-bottom: 1px solid var(--border);
-      background: var(--surface);
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
     }
+
     .container {
-      max-width: 1080px;
+      width: 100%;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 0 20px;
+      padding-inline: 20px;
     }
+
+    /* Layer 1: Balanced 3-Zone Glass Chrome Header */
+    .topbar-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
     .topbar {
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: space-between;
-      min-height: 64px;
+      min-height: 60px;
       gap: 12px;
     }
+
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       text-decoration: none;
-      color: var(--text);
+      color: var(--text-primary);
+      justify-self: start;
+      min-width: 0;
     }
+
     .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: var(--radius-sm);
+      width: 30px;
+      height: 30px;
+      border-radius: var(--r-sm);
       background: var(--accent);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
-    .brand-title {
+
+    .brand-name {
+      font-size: 15px;
       font-weight: 700;
-      font-size: 16px;
-      line-height: 1.2;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
     }
-    .brand-sub {
-      font-size: 11px;
-      color: var(--muted);
+
+    .brand-ver {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-left: 8px;
+      border-left: 1px solid var(--border-subtle);
     }
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .icon-btn {
+
+    /* Center Segmented Mode Switcher */
+    .nav-seg {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--elevated);
-      color: var(--text);
+      gap: 2px;
+      padding: 3px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-md);
+      justify-self: center;
+    }
+
+    .nav-seg a {
+      text-decoration: none;
+      color: var(--text-secondary);
       font-size: 13px;
       font-weight: 500;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .icon-btn:hover { border-color: var(--muted); }
-
-    main { padding: 48px 0 64px; }
-
-    .hero {
-      margin-bottom: 36px;
-      display: grid;
-      gap: 14px;
-      max-width: 720px;
-    }
-    h1 {
-      margin: 0;
-      font-size: clamp(28px, 4vw, 40px);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.18;
-      color: var(--text);
-    }
-    .lead {
-      margin: 0;
-      font-size: 16px;
-      line-height: 1.7;
-      color: var(--muted);
-    }
-    .meta-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-top: 6px;
-      align-items: center;
-    }
-    .chip {
+      line-height: 1.5;
+      padding: 5px 12px;
+      border-radius: var(--r-sm);
+      min-height: 30px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      font-size: 12px;
+      transition: background-color 120ms ease, color 120ms ease;
     }
-    .chip strong { color: var(--text); font-weight: 600; }
 
-    .primary-banner {
-      margin-bottom: 28px;
-      padding: 18px 20px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--accent);
-      background: var(--surface);
+    .nav-seg a:hover {
+      color: var(--text-primary);
+      background: var(--bg-surface-3);
+    }
+
+    .nav-seg a[aria-current="true"] {
+      color: var(--text-primary);
+      background: var(--bg-surface-1);
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      justify-self: end;
+    }
+
+    /* Shared Button Primitives */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: var(--r-md);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.5;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+    }
+
+    .btn svg { flex-shrink: 0; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-surface-3);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: var(--border-subtle);
+      min-height: 34px;
+      padding: 0 11px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .btn:active:not(:disabled) { transform: translateY(0.5px); }
+    }
+
+    .btn:focus-visible,
+    .nav-seg a:focus-visible,
+    .tab-btn:focus-visible,
+    .copy-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Main Vertical Cadence */
+    main {
+      padding-block: 44px 72px;
+      display: grid;
+      gap: 48px;
+    }
+
+    /* Layer 1 + Stage Hero (Asymmetric 2-Column Editorial) */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 32px;
+      align-items: center;
+    }
+
+    .hero-copy {
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4.2vw, 44px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      color: var(--text-primary);
+    }
+
+    .lead {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--text-secondary);
+      max-width: 540px;
+    }
+
+    .hero-cta-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .primary-banner h2 {
-      margin: 0 0 4px;
-      font-size: 16px;
-      font-weight: 600;
-    }
-    .primary-banner p {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
+      gap: 10px;
+      padding-top: 4px;
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
       gap: 16px;
-      margin-bottom: 40px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 12px;
+      color: var(--text-muted);
     }
+
+    .hero-meta strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Isolated Dark Theater Preview Stage (L-1) */
+    .stage {
+      color-scheme: only dark;
+      background: var(--bg-stage);
+      color: #F3F4F6;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      display: grid;
+    }
+
+    .stage-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #0E1219;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: #9CA3AF;
+    }
+
+    .stage-controls {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .stage-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: #2A3240;
+    }
+
+    .stage-body {
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .pipeline-row {
+      display: grid;
+      grid-template-columns: 32px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      background: #10141D;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: var(--r-md);
+    }
+
+    .step-idx {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--r-sm);
+      background: #171C28;
+      color: #F3F4F6;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .step-idx-accent {
+      background: rgba(225, 29, 72, 0.16);
+      color: #FB7185;
+      border: 1px solid rgba(225, 29, 72, 0.35);
+    }
+
+    .step-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #F3F4F6;
+      line-height: 1.4;
+    }
+
+    .step-sub {
+      font-size: 12px;
+      color: #8B95A7;
+      line-height: 1.45;
+    }
+
+    .step-tag {
+      font-size: 11px;
+      color: #B4BCC9;
+      background: #171C28;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 3px 8px;
+      border-radius: var(--r-sm);
+      white-space: nowrap;
+    }
+
+    /* Timeline ruler mockup (pure CSS precision) */
+    .timeline-strip {
+      display: grid;
+      gap: 6px;
+      padding-top: 4px;
+    }
+
+    .timeline-bar {
+      height: 22px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .tl-seg {
+      background: #171C28;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #9CA3AF;
+    }
+
+    .tl-seg-active {
+      background: rgba(225, 29, 72, 0.18);
+      border-color: rgba(225, 29, 72, 0.55);
+      color: #F3F4F6;
+    }
+
+    .subtitle-preview {
+      margin-top: 4px;
+      padding: 10px 14px;
+      background: rgba(11, 13, 16, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--r-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sub-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: #F3F4F6;
+      border: 1px solid #E11D48;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .sub-text {
+      font-size: 13px;
+      color: #F3F4F6;
+      line-height: 1.5;
+    }
+
+    /* Section Headers (Clean Typography, Zero Tiny Eyebrows) */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .section-note {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Layer 2: Platform Grids (Zero Card Hover Lift, Zero Box-in-Box) */
+    .grid-primary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid-secondary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
+      background: var(--bg-surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-lg);
       padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      transition: border-color 140ms ease;
+      transition: border-color 140ms ease, background-color 140ms ease;
     }
-    .card:hover { border-color: var(--muted); }
+
+    .card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .card-featured {
+      background: var(--bg-surface-1);
+      border-color: var(--border-strong);
+    }
+
     .card-head {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
     }
-    .platform-id {
+
+    .plat {
       display: flex;
       align-items: center;
       gap: 12px;
+      min-width: 0;
     }
+
     .plat-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: var(--radius-sm);
-      background: var(--elevated);
-      border: 1px solid var(--border);
+      width: 38px;
+      height: 38px;
+      border-radius: var(--r-md);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
+
     .card h3 {
       margin: 0;
       font-size: 16px;
       font-weight: 600;
+      color: var(--text-primary);
     }
-    .card-sub {
+
+    .plat-arch {
       font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
+      color: var(--text-muted);
+      margin-top: 1px;
     }
-    .status-tag {
+
+    .tag {
       font-size: 11px;
       font-weight: 600;
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--elevated);
-      color: var(--muted);
+      line-height: 1.4;
+      padding: 3px 8px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
       white-space: nowrap;
     }
-    .status-ready {
-      color: var(--success);
-      border-color: rgba(16, 185, 129, 0.35);
-      background: rgba(16, 185, 129, 0.08);
+
+    .tag-ok {
+      color: var(--status-ok);
+      background: var(--status-ok-soft);
+      border-color: var(--status-ok-border);
     }
-    .status-source {
-      color: var(--warning);
-      border-color: rgba(245, 158, 11, 0.35);
-      background: rgba(245, 158, 11, 0.08);
+
+    .tag-warn {
+      color: var(--status-warn);
+      background: var(--status-warn-soft);
+      border-color: var(--status-warn-border);
     }
+
     .card-desc {
       margin: 0;
       font-size: 13px;
-      line-height: 1.65;
-      color: var(--muted);
+      line-height: 1.7;
+      color: var(--text-secondary);
       flex: 1;
     }
-    .specs {
+
+    .card-specs {
       display: flex;
       justify-content: space-between;
-      font-size: 12px;
-      color: var(--muted);
-      border-top: 1px solid var(--border);
+      gap: 12px;
       padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 12px;
+      color: var(--text-muted);
     }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      height: 42px;
-      padding: 0 16px;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-      border: 1px solid transparent;
-    }
-    .btn-primary {
-      background: var(--accent);
-      color: #FFFFFF;
-    }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-secondary {
-      background: var(--elevated);
-      color: var(--text);
-      border-color: var(--border);
-    }
-    .btn-secondary:hover { border-color: var(--muted); }
 
-    .section {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 22px;
-      margin-bottom: 20px;
+    /* Layer 3: Tabbed Install & Verification Panel */
+    .panel {
+      background: var(--bg-surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-lg);
+      overflow: hidden;
     }
-    .section h2 {
-      margin: 0 0 12px;
-      font-size: 16px;
+
+    .panel-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-surface-2);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .tab-row {
+      display: inline-flex;
+      gap: 4px;
+      padding: 2px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--r-md);
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 0;
+      border-radius: var(--r-sm);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.5;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    .tab-btn:hover { color: var(--text-primary); }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg-surface-1);
+      color: var(--text-primary);
       font-weight: 600;
     }
-    .steps {
+
+    .panel-body {
+      padding: 20px;
+    }
+
+    .install-list {
       margin: 0;
       padding-left: 20px;
       display: grid;
       gap: 8px;
-      color: var(--muted);
       font-size: 14px;
-      line-height: 1.7;
+      color: var(--text-secondary);
+      line-height: 1.75;
     }
-    .steps strong { color: var(--text); }
-    .code-row {
+
+    .install-list strong { color: var(--text-primary); }
+
+    .cmd-box {
+      margin-top: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 12px 14px;
-      margin-top: 12px;
+      padding: 10px 14px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-md);
       overflow-x: auto;
     }
-    .code-row code {
+
+    .cmd-box code {
       font-size: 12px;
-      color: var(--text);
+      color: var(--text-primary);
       white-space: nowrap;
     }
-    .checksum-table {
+
+    .copy-btn {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-sm);
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover { background: var(--bg-surface-3); }
+
+    /* Changelog Highlights */
+    .changelog-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .cl-item {
+      padding: 16px;
+      background: var(--bg-surface-1);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--r-lg);
+      display: grid;
+      gap: 6px;
+    }
+
+    .cl-item h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .cl-item p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    /* Checksum Table */
+    .table-wrap { overflow-x: auto; }
+    table {
       width: 100%;
       border-collapse: collapse;
       font-size: 12px;
     }
-    .checksum-table th, .checksum-table td {
+
+    th, td {
       text-align: left;
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-hairline);
     }
-    .checksum-table th { color: var(--muted); font-weight: 500; }
-    .checksum-table td { color: var(--text); word-break: break-all; }
-    .table-wrap { overflow-x: auto; }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    th {
+      color: var(--text-muted);
+      font-weight: 500;
+      background: var(--bg-surface-2);
+    }
+    td.hash-cell {
+      color: var(--text-secondary);
+      word-break: break-all;
+    }
 
     footer {
-      border-top: 1px solid var(--border);
+      border-top: 1px solid var(--border-hairline);
       padding: 24px 0 40px;
-      color: var(--muted);
       font-size: 13px;
+      color: var(--text-muted);
     }
+
     .footer-inner {
       display: flex;
       flex-wrap: wrap;
@@ -364,59 +787,88 @@
       justify-content: space-between;
       gap: 12px;
     }
-    .footer-inner a { color: var(--text); text-decoration: none; }
-    .footer-inner a:hover { text-decoration: underline; }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+    }
+
+    .footer-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .footer-links a:hover { color: var(--text-primary); }
+
     .toast {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: var(--elevated);
-      color: var(--text);
-      border: 1px solid var(--success);
-      border-radius: var(--radius-sm);
+      z-index: 60;
+      background: var(--bg-surface-3);
+      color: var(--text-primary);
+      border: 1px solid var(--status-ok-border);
+      border-radius: var(--r-md);
       padding: 10px 14px;
       font-size: 13px;
+      font-weight: 500;
       display: none;
+    }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+      .grid-secondary, .changelog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 680px) {
+      .topbar {
+        grid-template-columns: 1fr auto;
+      }
+      .nav-seg { display: none; }
+      .brand-ver { display: none; }
+      .grid-primary,
+      .grid-secondary,
+      .changelog-grid {
+        grid-template-columns: 1fr;
+      }
+      main { padding-block: 28px 56px; gap: 36px; }
+    }
+
+    @media (forced-colors: active) {
+      .card, .panel, .btn, .tag { border: 1px solid CanvasText; }
     }
   </style>
 </head>
 <body>
-  <header>
+  <header class="topbar-wrap">
     <div class="container topbar">
-      <a class="brand" href="#">
+      <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="4" width="20" height="16" rx="2" />
             <path d="M2 8h20" />
             <path d="M7 4l3 4" />
             <path d="M13 4l3 4" />
           </svg>
         </span>
-        <div>
-          <div class="brand-title">RecapStudio</div>
-          <div class="brand-sub mono">v1.0.0 • Multi-Platform Release</div>
-        </div>
+        <span class="brand-name">RecapStudio</span>
+        <span class="brand-ver mono">v1.0.0</span>
       </a>
-      <div class="topbar-actions">
-        <a class="icon-btn" href="https://github.com/zinoo-dez/recap-studio/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          <span>GitHub Releases</span>
+
+      <nav class="nav-seg" aria-label="Page sections">
+        <a href="#downloads" aria-current="true">Downloads</a>
+        <a href="#highlights">Highlights</a>
+        <a href="#verify">Verify</a>
+      </nav>
+
+      <div class="top-actions">
+        <a class="btn btn-ghost" href="https://github.com/zinoo-dez/recap-studio/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">
+          Release Notes
         </a>
-        <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle color theme">
-          <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="5" />
-            <line x1="12" y1="1" x2="12" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="23" />
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-            <line x1="1" y1="12" x2="3" y2="12" />
-            <line x1="21" y1="12" x2="23" y2="12" />
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+        <button class="btn btn-ghost" id="themeToggle" type="button" aria-label="Toggle color theme">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
           </svg>
           <span id="themeLabel">Light</span>
         </button>
@@ -424,259 +876,349 @@
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <h1>RecapStudio v1.0.0 ကို Platform အားလုံးအတွက် Download ရယူပါ</h1>
-      <p class="lead">
-        2–5 နာရီရှည်တဲ့ 4K ဗီဒီယိုဖိုင်ကြီးတွေကို Storage အပိုမကုန်ဘဲ Virtual Splitting နဲ့ အမြန်ဆုံးဖြတ်ပြီး မြန်မာစကားပြော + မြန်မာစာတန်းထိုး (AI) Recap ထုတ်ပေးနိုင်တဲ့ Cross-Platform Studio။
-      </p>
-      <div class="meta-strip">
-        <span class="chip mono">Release <strong>v1.0.0</strong></span>
-        <span class="chip mono">Build <strong>d3da8d2</strong></span>
-        <span class="chip mono">CI <strong>5/5 Green</strong></span>
-        <span class="chip">Updated <strong>2026-12-23</strong></span>
+  <main class="container" id="top">
+    <!-- Layer 1 Hero + Isolated Dark Stage Preview -->
+    <section class="hero" aria-label="RecapStudio v1.0.0 download">
+      <div class="hero-copy">
+        <h1>4K Movie Recap Studio for every screen</h1>
+        <p class="lead">
+          2–5 နာရီရှည်တဲ့ 4K ဗီဒီယိုဖိုင်ကြီးတွေကို Storage အပိုမကုန်ဘဲ Virtual Splitting နဲ့ ဖြတ်ထုတ်ပြီး မြန်မာစကားပြော + Burned-in မြန်မာစာတန်းထိုး (AI) MP4 အဖြစ် ချက်ချင်းထုတ်ယူပါ။
+        </p>
+        <div class="hero-cta-row">
+          <a class="btn btn-primary" id="heroPrimaryBtn" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-android.apk">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span id="heroPrimaryLabel">Download Android APK</span>
+          </a>
+          <a class="btn btn-secondary" href="#downloads">All Platforms</a>
+        </div>
+        <div class="hero-meta mono">
+          <span>Version <strong>1.0.0</strong></span>
+          <span>Commit <strong>27e1b32</strong></span>
+          <span>Tests <strong>100/100</strong></span>
+          <span>Updated <strong>2026-12-23</strong></span>
+        </div>
+      </div>
+
+      <aside class="stage" aria-label="Export pipeline preview">
+        <div class="stage-chrome mono">
+          <span class="stage-controls" aria-hidden="true">
+            <span class="stage-dot"></span>
+            <span class="stage-dot"></span>
+            <span class="stage-dot"></span>
+          </span>
+          <span>Pipeline • Media3 / FFmpeg</span>
+          <span>720p / 1080p</span>
+        </div>
+        <div class="stage-body">
+          <div class="pipeline-row">
+            <span class="step-idx mono">01</span>
+            <div>
+              <div class="step-title">Zero-Copy 4K Source Stream</div>
+              <div class="step-sub">SAF / Share Sheet / Local File • Zero duplicate storage</div>
+            </div>
+            <span class="step-tag mono">7.2 GB</span>
+          </div>
+          <div class="pipeline-row">
+            <span class="step-idx step-idx-accent mono">02</span>
+            <div>
+              <div class="step-title">Gemini Script &amp; Burmese TTS</div>
+              <div class="step-sub">Nilar / Thiha voiceover • AAC 24kHz muxed into MP4</div>
+            </div>
+            <span class="step-tag mono">my-MM</span>
+          </div>
+          <div class="pipeline-row">
+            <span class="step-idx mono">03</span>
+            <div>
+              <div class="step-title">Burned-in Unicode Subtitles &amp; Gallery</div>
+              <div class="step-sub">HarfBuzz Myanmar shaping • Movies/RecapStudio/</div>
+            </div>
+            <span class="step-tag mono">H.264 + AAC</span>
+          </div>
+          <div class="timeline-strip">
+            <div class="timeline-bar mono" aria-hidden="true">
+              <div class="tl-seg tl-seg-active">P1</div>
+              <div class="tl-seg">P2</div>
+              <div class="tl-seg">P3</div>
+              <div class="tl-seg">P4</div>
+              <div class="tl-seg">P5</div>
+            </div>
+            <div class="subtitle-preview">
+              <span class="sub-badge">အပိုင်း (၁/၅)</span>
+              <span class="sub-text">ဒီဇာတ်လမ်းလေးက စိတ်လှုပ်ရှားစရာတွေနဲ့ အစပြုထားပါတယ်</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Layer 2: Platform Downloads -->
+    <section id="downloads" aria-labelledby="downloads-title">
+      <div class="section-head">
+        <h2 id="downloads-title">Platform Releases</h2>
+        <span class="section-note">Direct CDN downloads verified with SHA-256 checksums</span>
+      </div>
+
+      <div class="grid-primary">
+        <article class="card card-featured">
+          <div class="card-head">
+            <div class="plat">
+              <span class="plat-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="2" width="14" height="20" rx="2" />
+                  <line x1="12" y1="18" x2="12.01" y2="18" />
+                </svg>
+              </span>
+              <div>
+                <h3>Android</h3>
+                <div class="plat-arch mono">Universal APK • arm64-v8a / armeabi-v7a</div>
+              </div>
+            </div>
+            <span class="tag tag-ok">Ready</span>
+          </div>
+          <p class="card-desc">
+            Media3 Hardware 4K Virtual Splitting, Gemini TTS Burmese voiceover (AAC), burned-in Myanmar subtitles + Part Badge, MediaStore Gallery publish, and Gemini Native YouTube Recap.
+          </p>
+          <div class="card-specs mono">
+            <span>Android 8.0+ (API 26+)</span>
+            <span>20.0 MB</span>
+          </div>
+          <a class="btn btn-secondary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-android.apk">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download APK
+          </a>
+        </article>
+
+        <article class="card card-featured">
+          <div class="card-head">
+            <div class="plat">
+              <span class="plat-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="3" width="20" height="14" rx="2" />
+                  <line x1="8" y1="21" x2="16" y2="21" />
+                  <line x1="12" y1="17" x2="12" y2="21" />
+                </svg>
+              </span>
+              <div>
+                <h3>macOS (Apple Silicon)</h3>
+                <div class="plat-arch mono">DMG • arm64 (M1 / M2 / M3 / M4)</div>
+              </div>
+            </div>
+            <span class="tag tag-ok">Ready</span>
+          </div>
+          <p class="card-desc">
+            Tauri v2 + Rust Core desktop studio with embedded React UI, VideoToolbox hardware FFmpeg, Neural Burmese TTS, OS Keychain key storage, and 3-Tier OKF Assistant.
+          </p>
+          <div class="card-specs mono">
+            <span>macOS 14.0+</span>
+            <span>5.6 MB</span>
+          </div>
+          <a class="btn btn-secondary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-macos-arm64.dmg">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download DMG
+          </a>
+        </article>
+      </div>
+
+      <div class="grid-secondary">
+        <article class="card">
+          <div class="card-head">
+            <div class="plat">
+              <span class="plat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="8" height="8" />
+                  <rect x="13" y="3" width="8" height="8" />
+                  <rect x="3" y="13" width="8" height="8" />
+                  <rect x="13" y="13" width="8" height="8" />
+                </svg>
+              </span>
+              <div>
+                <h3>Windows</h3>
+                <div class="plat-arch mono">x86_64 • NVENC / QSV</div>
+              </div>
+            </div>
+            <span class="tag tag-warn">Build Kit</span>
+          </div>
+          <p class="card-desc">Tauri v2 desktop source kit with GitHub Actions workflow to build signed <code>.exe / .msi</code> installers.</p>
+          <div class="card-specs mono"><span>Windows 10/11</span><span>430 KB</span></div>
+          <a class="btn btn-secondary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-source-bundle.zip">Download Kit</a>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="plat">
+              <span class="plat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="4 17 10 11 4 5" />
+                  <line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              </span>
+              <div>
+                <h3>Linux &amp; Backend</h3>
+                <div class="plat-arch mono">Docker Compose • Go</div>
+              </div>
+            </div>
+            <span class="tag tag-warn">Source Kit</span>
+          </div>
+          <p class="card-desc">Desktop source plus Go API/Worker backend with PostgreSQL pgvector, Redis, and hardened Nginx SSE configs.</p>
+          <div class="card-specs mono"><span>x86_64 / arm64</span><span>430 KB</span></div>
+          <a class="btn btn-secondary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-source-bundle.zip">Download Kit</a>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="plat">
+              <span class="plat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="6" y="2" width="12" height="20" rx="3" />
+                  <line x1="10" y1="5" x2="14" y2="5" />
+                </svg>
+              </span>
+              <div>
+                <h3>iOS</h3>
+                <div class="plat-arch mono">Swift 6 • SwiftPM</div>
+              </div>
+            </div>
+            <span class="tag tag-warn">Xcode</span>
+          </div>
+          <p class="card-desc">iOS 17+ Swift 6 Core Package with AVFoundation / VideoToolbox engine and idempotent Cloud API client.</p>
+          <div class="card-specs mono"><span>iOS 17+</span><span>9.4 KB</span></div>
+          <a class="btn btn-secondary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-ios-swift6.zip">Download Package</a>
+        </article>
       </div>
     </section>
 
-    <section class="primary-banner" id="recommendedBanner" hidden>
-      <div>
-        <h2 id="recommendedTitle">Detected Platform</h2>
-        <p id="recommendedDesc">Ready for one-click download from verified GitHub Releases CDN.</p>
+    <!-- Release Highlights -->
+    <section id="highlights" aria-labelledby="highlights-title">
+      <div class="section-head">
+        <h2 id="highlights-title">What’s New in v1.0.0</h2>
+        <span class="section-note">Verified across 5 stacks and live emulator testing</span>
       </div>
-      <a class="btn btn-primary" id="recommendedBtn" href="#">Download Now</a>
-    </section>
-
-    <section class="grid" aria-label="Platform downloads">
-      <!-- Android -->
-      <article class="card">
-        <div class="card-head">
-          <div class="platform-id">
-            <span class="plat-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="5" y="2" width="14" height="20" rx="2" />
-                <line x1="12" y1="18" x2="12.01" y2="18" />
-              </svg>
-            </span>
-            <div>
-              <h3>Android</h3>
-              <div class="card-sub mono">APK • arm64-v8a / armeabi-v7a</div>
-            </div>
-          </div>
-          <span class="status-tag status-ready">Ready</span>
+      <div class="changelog-grid">
+        <div class="cl-item">
+          <h3>Real Burmese TTS Audio Muxing</h3>
+          <p>Android exports mux Gemini TTS Burmese voiceover (AAC 24kHz) directly into every MP4 clip, falling back to original audio offline.</p>
         </div>
-        <p class="card-desc">
-          Kotlin 2.2 + Jetpack Compose + Media3 Hardware 4K Virtual Splitting + Gemini Native YouTube Recap (Sign-in မလို) + Share Sheet။
-        </p>
-        <div class="specs mono">
-          <span>Android 8.0+ (API 26+)</span>
-          <span id="size-android">20.0 MB</span>
+        <div class="cl-item">
+          <h3>HarfBuzz Subtitle &amp; Badge Burn-In</h3>
+          <p>Native Media3 OverlayEffect burns crisp Myanmar Unicode subtitles and top-left Part Badges with TikTok/Reels safe bottom margins.</p>
         </div>
-        <a class="btn btn-primary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-android.apk">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          Download Android APK
-        </a>
-      </article>
-
-      <!-- macOS Apple Silicon -->
-      <article class="card">
-        <div class="card-head">
-          <div class="platform-id">
-            <span class="plat-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" />
-                <line x1="8" y1="21" x2="16" y2="21" />
-                <line x1="12" y1="17" x2="12" y2="21" />
-              </svg>
-            </span>
-            <div>
-              <h3>macOS (Apple Silicon)</h3>
-              <div class="card-sub mono">DMG • arm64 (M1/M2/M3/M4)</div>
-            </div>
-          </div>
-          <span class="status-tag status-ready">Ready</span>
+        <div class="cl-item">
+          <h3>Embedded Desktop UI &amp; Gallery</h3>
+          <p>macOS release ships with embedded Tauri custom-protocol UI; Android saves MP4 clips directly into public <code>Movies/RecapStudio/</code>.</p>
         </div>
-        <p class="card-desc">
-          Tauri v2 + Rust Core + Hardware VideoToolbox FFmpeg 4K Virtual Splitting + Burmese Neural TTS + OS Keychain Security။
-        </p>
-        <div class="specs mono">
-          <span>macOS 14.0+</span>
-          <span id="size-macos">5.5 MB</span>
-        </div>
-        <a class="btn btn-primary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-macos-arm64.dmg">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          Download macOS DMG
-        </a>
-      </article>
-
-      <!-- Windows -->
-      <article class="card">
-        <div class="card-head">
-          <div class="platform-id">
-            <span class="plat-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="8" height="8" />
-                <rect x="13" y="3" width="8" height="8" />
-                <rect x="3" y="13" width="8" height="8" />
-                <rect x="13" y="13" width="8" height="8" />
-              </svg>
-            </span>
-            <div>
-              <h3>Windows</h3>
-              <div class="card-sub mono">x86_64 • Tauri v2 + NVENC/QSV</div>
-            </div>
-          </div>
-          <span class="status-tag status-source">Source / CI</span>
-        </div>
-        <p class="card-desc">
-          Windows 10/11 အတွက် Rust + Tauri v2 Desktop source package (GitHub Actions workflow <code>release-desktop.yml</code> ဖြင့် `.exe/.msi` build လုပ်နိုင်)။
-        </p>
-        <div class="specs mono">
-          <span>Windows 10/11 (64-bit)</span>
-          <span id="size-src">430 KB</span>
-        </div>
-        <a class="btn btn-secondary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-source-bundle.zip">
-          Download Windows/Linux Kit
-        </a>
-      </article>
-
-      <!-- Linux -->
-      <article class="card">
-        <div class="card-head">
-          <div class="platform-id">
-            <span class="plat-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="4 17 10 11 4 5" />
-                <line x1="12" y1="19" x2="20" y2="19" />
-              </svg>
-            </span>
-            <div>
-              <h3>Linux &amp; Go Backend</h3>
-              <div class="card-sub mono">Docker Compose • VAAPI / CPU</div>
-            </div>
-          </div>
-          <span class="status-tag status-source">Docker / Source</span>
-        </div>
-        <p class="card-desc">
-          Ubuntu/Arch/Fedora desktop build + Go API/Worker Cloud Backend (PostgreSQL pgvector + Redis + Nginx SSE deploy runbook)။
-        </p>
-        <div class="specs mono">
-          <span>x86_64 / arm64</span>
-          <span>Source Kit</span>
-        </div>
-        <a class="btn btn-secondary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-source-bundle.zip">
-          Download Source &amp; Deploy Kit
-        </a>
-      </article>
-
-      <!-- iOS -->
-      <article class="card">
-        <div class="card-head">
-          <div class="platform-id">
-            <span class="plat-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="6" y="2" width="12" height="20" rx="3" />
-                <line x1="10" y1="5" x2="14" y2="5" />
-              </svg>
-            </span>
-            <div>
-              <h3>iOS (Swift 6 Core)</h3>
-              <div class="card-sub mono">SwiftPM • AVFoundation</div>
-            </div>
-          </div>
-          <span class="status-tag status-source">Xcode Package</span>
-        </div>
-        <p class="card-desc">
-          iOS 17+ Swift 6 Core Package (VideoToolbox hardware engine, thermal guard, idempotent Cloud API). Apple Developer signing လိုအပ်ပါသည်။
-        </p>
-        <div class="specs mono">
-          <span>iOS 17+ / macOS 14+</span>
-          <span id="size-ios">9.4 KB</span>
-        </div>
-        <a class="btn btn-secondary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/RecapStudio-v1.0.0-ios-swift6.zip">
-          Download iOS Package
-        </a>
-      </article>
-
-      <!-- SHA-256 -->
-      <article class="card">
-        <div class="card-head">
-          <div class="platform-id">
-            <span class="plat-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <polyline points="9 12 11 14 15 10" />
-              </svg>
-            </span>
-            <div>
-              <h3>Integrity Checksums</h3>
-              <div class="card-sub mono">SHA256SUMS.txt</div>
-            </div>
-          </div>
-          <span class="status-tag status-ready">Verified</span>
-        </div>
-        <p class="card-desc">
-          Download ဆွဲထားတဲ့ installer/APK ဖိုင်တွေ မူရင်းအတိုင်း မပျက်စီးကြောင်း <code>shasum -a 256</code> နဲ့ စစ်ဆေးနိုင်ပါတယ်။
-        </p>
-        <div class="specs mono">
-          <span>SHA-256 Manifest</span>
-          <span>TXT</span>
-        </div>
-        <a class="btn btn-secondary" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/SHA256SUMS.txt">
-          Download SHA256SUMS.txt
-        </a>
-      </article>
-    </section>
-
-    <section class="section">
-      <h2>Install လုပ်နည်း (Quick Start)</h2>
-      <ol class="steps">
-        <li><strong>Android:</strong> APK ကို download ဆွဲပြီး ဖွင့်ပါ။ Unknown Apps ခွင့်ပြုချက်တောင်းရင် Allow ပေးပြီး install လုပ်နိုင်ပါတယ်။</li>
-        <li><strong>macOS (Unsigned Build):</strong> <code>RecapStudio.dmg</code> ကို Applications ထဲ ဆွဲထည့်ပြီး ပထမဆုံးဖွင့်တဲ့အခါ Gatekeeper warning ပေါ်ရင် Terminal မှာ အောက်က command run ပါ။</li>
-        <li><strong>Windows / Linux:</strong> Source kit ကိုဖြည်ပြီး <code>cargo build --release -p recap-desktop</code> သို့မဟုတ် GitHub Actions <code>Release Desktop</code> workflow နဲ့ <code>.exe / .msi</code> ထုတ်နိုင်ပါတယ်။</li>
-      </ol>
-      <div class="code-row">
-        <code class="mono" id="macCmd">xattr -cr /Applications/RecapStudio.app</code>
-        <button class="icon-btn" type="button" data-copy="macCmd">Copy</button>
       </div>
     </section>
 
-    <section class="section">
-      <h2>SHA-256 Verification Checksums</h2>
-      <div class="table-wrap">
-        <table class="checksum-table">
-          <thead>
-            <tr>
-              <th>Asset</th>
-              <th>SHA-256</th>
-            </tr>
-          </thead>
-          <tbody class="mono" id="checksumBody">
-            <tr><td>RecapStudio-v1.0.0-android.apk</td><td id="hash-android">b6ec597bae90684f51b7f0c82826754d93e4994af16e8172da62d86239eb4c62</td></tr>
-            <tr><td>RecapStudio-v1.0.0-macos-arm64.dmg</td><td id="hash-macos">c5b8784bca15a6adcc1dbaff034f907f0c158d57001923af9973e53c40b518ac</td></tr>
-            <tr><td>RecapStudio-v1.0.0-ios-swift6.zip</td><td id="hash-ios">b390fbab891f958856ba964fc10610905370220454fe98e2d94ee313c4bfecf7</td></tr>
-            <tr><td>RecapStudio-v1.0.0-source-bundle.zip</td><td id="hash-src">0a180a6ab0bd5aab712fabf753f675d2e96616ce04db780b50f713ec48fcb24f</td></tr>
-          </tbody>
-        </table>
+    <!-- Layer 3: Install Tabs + SHA-256 Verification -->
+    <section id="verify" aria-labelledby="verify-title">
+      <div class="section-head">
+        <h2 id="verify-title">Install Guide &amp; SHA-256 Verification</h2>
+        <a class="btn btn-ghost" href="https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+      </div>
+
+      <div class="panel">
+        <div class="panel-bar">
+          <div class="tab-row" role="tablist" aria-label="Installation guide">
+            <button class="tab-btn" type="button" role="tab" aria-selected="true" aria-controls="tab-android" data-tab="android">Android</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-macos" data-tab="macos">macOS</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-winlinux" data-tab="winlinux">Windows / Linux</button>
+          </div>
+          <span class="section-note mono">shasum -a 256 verified</span>
+        </div>
+
+        <div class="panel-body">
+          <div id="tab-android" role="tabpanel">
+            <ol class="install-list">
+              <li><strong>APK Download ဆွဲပါ:</strong> <code>RecapStudio-v1.0.0-android.apk</code> (20.0 MB) ကို နှိပ်ပြီး ဖုန်းထဲ သိမ်းပါ။</li>
+              <li><strong>Install လုပ်ပါ:</strong> Unknown Apps permission တောင်းရင် Allow ပေးပြီး install လုပ်ပါ။</li>
+              <li><strong>အသုံးပြုရန်:</strong> Gallery / Files ကနေ <strong>Share → RecapStudio</strong> သို့မဟုတ် YouTube link ထည့်ပြီး Gemini Native Recap ထုတ်နိုင်ပါတယ်။</li>
+            </ol>
+          </div>
+
+          <div id="tab-macos" role="tabpanel" hidden>
+            <ol class="install-list">
+              <li><strong>DMG ဖွင့်ပါ:</strong> <code>RecapStudio.app</code> ကို <code>/Applications</code> folder ထဲ ဆွဲထည့်ပါ။</li>
+              <li><strong>Gatekeeper warning ပေါ်ပါက:</strong> Unsigned local build ဖြစ်လို့ Terminal မှာ အောက်က command တစ်ကြောင်း run ပေးပါ။</li>
+            </ol>
+            <div class="cmd-box">
+              <code class="mono" id="cmdMac">xattr -cr /Applications/RecapStudio.app</code>
+              <button class="copy-btn" type="button" data-copy="cmdMac">Copy</button>
+            </div>
+          </div>
+
+          <div id="tab-winlinux" role="tabpanel" hidden>
+            <ol class="install-list">
+              <li><strong>Source Kit ဖြည်ပါ:</strong> <code>RecapStudio-v1.0.0-source-bundle.zip</code> ကို unzip လုပ်ပါ။</li>
+              <li><strong>Release Build ထုတ်ပါ:</strong> Rust + Node.js ထည့်ထားပါက အောက်က command နဲ့ compile လုပ်နိုင်ပါတယ်။</li>
+            </ol>
+            <div class="cmd-box">
+              <code class="mono" id="cmdBuild">cargo build --release -p recap-desktop --features custom-protocol -j 2</code>
+              <button class="copy-btn" type="button" data-copy="cmdBuild">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Release Asset</th>
+                <th>SHA-256 Digest</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody class="mono">
+              <tr>
+                <td>RecapStudio-v1.0.0-android.apk</td>
+                <td class="hash-cell" id="h-android">b6ec597bae90684f51b7f0c82826754d93e4994af16e8172da62d86239eb4c62</td>
+                <td><button class="copy-btn" type="button" data-copy="h-android">Copy</button></td>
+              </tr>
+              <tr>
+                <td>RecapStudio-v1.0.0-macos-arm64.dmg</td>
+                <td class="hash-cell" id="h-macos">c5b8784bca15a6adcc1dbaff034f907f0c158d57001923af9973e53c40b518ac</td>
+                <td><button class="copy-btn" type="button" data-copy="h-macos">Copy</button></td>
+              </tr>
+              <tr>
+                <td>RecapStudio-v1.0.0-ios-swift6.zip</td>
+                <td class="hash-cell" id="h-ios">b390fbab891f958856ba964fc10610905370220454fe98e2d94ee313c4bfecf7</td>
+                <td><button class="copy-btn" type="button" data-copy="h-ios">Copy</button></td>
+              </tr>
+              <tr>
+                <td>RecapStudio-v1.0.0-source-bundle.zip</td>
+                <td class="hash-cell" id="h-src">0a180a6ab0bd5aab712fabf753f675d2e96616ce04db780b50f713ec48fcb24f</td>
+                <td><button class="copy-btn" type="button" data-copy="h-src">Copy</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>
 
   <footer>
     <div class="container footer-inner">
-      <div>RecapStudio • Apache-2.0 / Source on <a href="https://github.com/zinoo-dez/recap-studio" target="_blank" rel="noopener noreferrer">GitHub</a></div>
-      <div class="mono">Release v1.0.0 • Build d3da8d2</div>
+      <span>RecapStudio v1.0.0 • Editorial Studio Release</span>
+      <div class="footer-links">
+        <a href="https://github.com/zinoo-dez/recap-studio" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/zinoo-dez/recap-studio/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/zinoo-dez/recap-studio/actions" target="_blank" rel="noopener noreferrer">CI Status</a>
+      </div>
     </div>
   </footer>
 
-  <div class="toast" id="toast" role="status" aria-live="polite">Copied to clipboard</div>
+  <div class="toast" id="toast" role="status" aria-live="polite">Copied</div>
 
   <script>
     (function () {
@@ -701,42 +1243,50 @@
         }
       });
 
-      // OS Auto-Detection Banner
+      // OS Auto-Detect for the Single Primary Hero CTA
       const ua = navigator.userAgent.toLowerCase();
-      const banner = document.getElementById('recommendedBanner');
-      const title = document.getElementById('recommendedTitle');
-      const desc = document.getElementById('recommendedDesc');
-      const btn = document.getElementById('recommendedBtn');
+      const heroBtn = document.getElementById('heroPrimaryBtn');
+      const heroLabel = document.getElementById('heroPrimaryLabel');
       const base = 'https://github.com/zinoo-dez/recap-studio/releases/download/v1.0.0/';
-      if (ua.includes('android')) {
-        banner.hidden = false;
-        title.textContent = 'Recommended for Android';
-        desc.textContent = 'Installable universal APK (arm64-v8a / armeabi-v7a, Android 8.0+).';
-        btn.href = base + 'RecapStudio-v1.0.0-android.apk';
-        btn.textContent = 'Download Android APK';
-      } else if (ua.includes('mac os x') || ua.includes('macintosh')) {
-        banner.hidden = false;
-        title.textContent = 'Recommended for macOS (Apple Silicon)';
-        desc.textContent = 'Native Tauri v2 + Rust Core desktop bundle (.dmg).';
-        btn.href = base + 'RecapStudio-v1.0.0-macos-arm64.dmg';
-        btn.textContent = 'Download macOS DMG';
+      if (ua.includes('mac os x') || ua.includes('macintosh')) {
+        heroBtn.href = base + 'RecapStudio-v1.0.0-macos-arm64.dmg';
+        heroLabel.textContent = 'Download macOS DMG';
       } else if (ua.includes('windows')) {
-        banner.hidden = false;
-        title.textContent = 'Windows Build Kit Ready';
-        desc.textContent = 'Source & GitHub Actions release-desktop.yml kit for x86_64 .exe/.msi.';
-        btn.href = base + 'RecapStudio-v1.0.0-source-bundle.zip';
-        btn.textContent = 'Download Windows Kit';
+        heroBtn.href = base + 'RecapStudio-v1.0.0-source-bundle.zip';
+        heroLabel.textContent = 'Download Windows Kit';
       }
+
+      // Install Tabs
+      const tabs = document.querySelectorAll('.tab-btn');
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = 'tab-' + btn.getAttribute('data-tab');
+          tabs.forEach((t) => t.setAttribute('aria-selected', t === btn ? 'true' : 'false'));
+          document.querySelectorAll('[role="tabpanel"]').forEach((panel) => {
+            panel.hidden = panel.id !== targetId;
+          });
+        });
+      });
+
+      // Nav segmented active state
+      const navLinks = document.querySelectorAll('.nav-seg a');
+      navLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+          navLinks.forEach((l) => l.removeAttribute('aria-current'));
+          link.setAttribute('aria-current', 'true');
+        });
+      });
 
       // Copy buttons
       const toast = document.getElementById('toast');
-      document.querySelectorAll('[data-copy]').forEach((el) => {
-        el.addEventListener('click', () => {
-          const target = document.getElementById(el.getAttribute('data-copy'));
-          if (!target) return;
-          navigator.clipboard?.writeText(target.textContent || '').then(() => {
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const el = document.getElementById(btn.getAttribute('data-copy'));
+          if (!el) return;
+          navigator.clipboard?.writeText((el.textContent || '').trim()).then(() => {
             toast.style.display = 'block';
-            setTimeout(() => (toast.style.display = 'none'), 1800);
+            clearTimeout(window.__recapToast);
+            window.__recapToast = setTimeout(() => { toast.style.display = 'none'; }, 1600);
           });
         });
       });

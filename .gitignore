@@ -27,3 +27,6 @@ apps/desktop/src-tauri/binaries/
 *.key
 .DS_Store
 Thumbs.db
+
+# Local deploy caches
+.netlify/
